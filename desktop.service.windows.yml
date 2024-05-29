@@ -1,7 +1,7 @@
 
 
-- import_playbook: "desktop.hardware.kvm.yml"
-- import_playbook: "desktop.hardware.vfio.yml"
+- import_playbook: "desktop.system.kvm.yml"
+- import_playbook: "desktop.system.vfio.yml"
 - import_playbook: "desktop.service.libvirt.yml"
 
 
