@@ -7,7 +7,25 @@
   vars:
 
     system_nfs_exports:
-      - path: "/mnt/data"
+      - path: "/mnt/data/kmchan1"
+        permissions:
+          - network: "{{ networks.intranet.devices['kmchan-desktop'] }}/32"
+            options: "rw,root_squash"
+          - network: "{{ networks.backhaul.network }}"
+            options: "rw,root_squash"
+      - path: "/mnt/data/kmchan2"
+        permissions:
+          - network: "{{ networks.intranet.devices['kmchan-desktop'] }}/32"
+            options: "rw,root_squash"
+          - network: "{{ networks.backhaul.network }}"
+            options: "rw,root_squash"
+      - path: "/mnt/data/kmchan3"
+        permissions:
+          - network: "{{ networks.intranet.devices['kmchan-desktop'] }}/32"
+            options: "rw,root_squash"
+          - network: "{{ networks.backhaul.network }}"
+            options: "rw,root_squash"
+      - path: "/mnt/data/kmchan4"
         permissions:
           - network: "{{ networks.intranet.devices['kmchan-desktop'] }}/32"
             options: "rw,root_squash"
