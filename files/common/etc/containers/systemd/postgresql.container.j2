@@ -1,0 +1,53 @@
+
+[Unit]
+Description=PostgreSQL Container
+After=network-online.target
+
+[Service]
+TimeoutStartSec=900
+
+[Container]
+Image=docker.io/library/postgres:{{ service_postgresql_version|mandatory }}
+Volume=/var/lib/pgsql:/var/lib/postgresql:rw,nodev,noexec,nosuid,z
+User=999
+Group=999
+{% if ansible_facts.packages.podman is defined and ansible_facts.packages.podman[0].version is ansible.builtin.version('4.8.0', '>=') %}
+UIDMap=0:65534:1
+UIDMap=999:{{ service_postgresql_user.uid }}:1
+GIDMap=0:65534:1
+GIDMap=999:{{ service_postgresql_group.gid }}:1
+{% else %}
+PodmanArgs=--uidmap 0:65534:1 --uidmap 999:{{ service_postgresql_user.uid }}:1 --gidmap 0:65534:1 --gidmap 999:{{ service_postgresql_group.gid }}:1
+{% endif %}
+Network=podman
+Network=postgresql.network
+PublishPort=127.0.0.1:5432:5432
+Environment="PGDATA=/var/lib/postgresql/{{ service_postgresql_version|mandatory }}"
+Environment="POSTGRES_USER=postgres"
+Environment="POSTGRES_PASSWORD_FILE=/var/lib/postgresql/password"
+Environment="POSTGRES_INITDB_ARGS=-E UTF8 --locale en_US.UTF-8 -c timezone={{ service_postgresql_timezone }} -c log_destination=stderr -c log_timezone={{ service_postgresql_timezone }}{% for name, value in (service_postgresql_options|default({})).items() %} -c {{ name }}={{ value }}{% endfor %}"
+{% if service_postgresql_options.shared_buffers is defined %}
+{% if service_postgresql_options.shared_buffers is integer %}
+ShmSize={{ service_postgresql_options.shared_buffers * 8192 + 268435456 }}
+{% elif service_postgresql_options.shared_buffers is string %}
+{% if service_postgresql_options.shared_buffers.upper().endswith('TB') %}
+ShmSize={{ (service_postgresql_options.shared_buffers[0:-2])|int * 2 ** 40 + 536870912 }}
+{% elif service_postgresql_options.shared_buffers.upper().endswith('GB') %}
+ShmSize={{ (service_postgresql_options.shared_buffers[0:-2])|int * 2 ** 30 + 536870912 }}
+{% elif service_postgresql_options.shared_buffers.upper().endswith('MB') %}
+ShmSize={{ (service_postgresql_options.shared_buffers[0:-2])|int * 2 ** 20 + 536870912 }}
+{% elif service_postgresql_options.shared_buffers.upper().endswith('KB') %}
+ShmSize={{ (service_postgresql_options.shared_buffers[0:-2])|int * 2 ** 10 + 536870912 }}
+{% elif service_postgresql_options.shared_buffers.upper().endswith('B') %}
+ShmSize={{ (service_postgresql_options.shared_buffers[0:-1])|int + 536870912 }}
+{% endif %}
+{% endif %}
+{% else %}
+ShmSize=671088640
+{% endif %}
+NoNewPrivileges=yes
+AutoUpdate=local
+
+[Install]
+WantedBy=multi-user.target default.target
+

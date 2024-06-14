@@ -1,0 +1,121 @@
+
+
+- import_playbook: "server.software.podman.yml"
+
+
+- hosts: "server"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    service_postgresql_enabled: true
+    service_postgresql_version: 16
+    service_postgresql_timezone: "Asia/Hong_Kong"
+
+    service_postgresql_options:
+      max_connections: "200"
+      shared_buffers: "2048MB"
+      temp_buffers: "128MB"
+      work_mem: "128MB"
+      maintenance_work_mem: "256MB"
+      wal_level: "logical"
+
+  tasks:
+
+    - name: "Setup PostgreSQL Service"
+      when: "service_postgresql_enabled|default(false)"
+      block:
+
+        - name: "Setup PostgreSQL Service: Load Secrets"
+          ansible.builtin.include_vars:
+            file: "secrets/service.postgresql.vault"
+
+        - name: "Setup PostgreSQL Service: Determine Podman Version"
+          ansible.builtin.package_facts:
+            manager: "rpm"
+
+        - name: "Setup PostgreSQL Service: Create Service Group"
+          ansible.builtin.group:
+            name: "postgres"
+            state: "present"
+            system: true
+          register: "service_postgresql_group"
+
+        - name: "Setup PostgreSQL Service: Create Service Account"
+          ansible.builtin.user:
+            name: "postgres"
+            state: "present"
+            group: "postgres"
+            password: "!"
+            system: true
+            home: "/"
+            shell: "/sbin/nologin"
+            comment: "PostgreSQL"
+            create_home: false
+          register: "service_postgresql_user"
+
+        - name: "Setup PostgreSQL Service: Create Data Directory"
+          ansible.builtin.file:
+            dest: "/var/lib/pgsql"
+            state: "directory"
+            owner: "postgres"
+            group: "postgres"
+            mode: "0700"
+
+        - name: "Setup PostgreSQL Service: Create Secret File"
+          ansible.builtin.template:
+            dest: "/var/lib/pgsql/password"
+            src: "{{ playbook_dir }}/files/common/var/lib/pgsql/password.j2"
+            owner: "postgres"
+            group: "postgres"
+            mode: "0600"
+
+        - name: "Setup PostgreSQL Service: Create Root Password File"
+          ansible.builtin.template:
+            dest: "/root/.pgpass"
+            src: "{{ playbook_dir }}/files/common/root/.pgpass.j2"
+            owner: "root"
+            group: "root"
+            mode: "0600"
+
+        - name: "Setup PostgreSQL Service: Install Podman Quadlet Files"
+          ansible.builtin.template:
+            dest: "{{ item }}"
+            src: "{{ playbook_dir }}/files/common/{{ item }}.j2"
+            owner: "root"
+            group: "root"
+            mode: "0644"
+          loop:
+            - "/etc/containers/systemd/postgresql.container"
+            - "/etc/containers/systemd/postgresql.network"
+
+        - name: "Setup PostgreSQL Service: Install Firewalld Configuration File"
+          ansible.builtin.template:
+            dest: "/etc/firewalld/zones/postgresql.xml"
+            src: "{{ playbook_dir }}/files/common/etc/firewalld/zones/postgresql.xml.j2"
+            owner: "root"
+            group: "root"
+            mode: "0644"
+
+        - name: "Setup PostgreSQL Service: Update Avahi Configuration File"
+          ansible.builtin.lineinfile:
+            path: "/etc/avahi/avahi-daemon.conf"
+            create: false
+            state: "present"
+            regexp: "{{ item.regexp }}"
+            line: "{{ item.line }}"
+            backrefs: "{{ item.backrefs }}"
+            insertafter: '^\[server\]\s*$'
+          loop:
+            - regexp: '^[#%].*deny-interfaces\s*=.*$'
+              line: 'deny-interfaces=postgresql'
+              backrefs: true
+            - regexp: '^\s*deny-interfaces\s*=\s*$'
+              line: 'deny-interfaces=postgresql'
+              backrefs: true
+            - regexp: '^\s*deny-interfaces\s*=\s*((?!(\s*[A-Za-z0-9\-\_]+\s*,)*\s*postgresql\s*(,\s*[A-Za-z0-9\-\_]+\s*)*).*)\s*$'
+              line: 'deny-interfaces=\1, postgresql'
+              backrefs: true
+
+

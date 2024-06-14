@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<zone target="ACCEPT">
+	<short>Zone for PostgreSQL Podman Network</short>
+	<description>Firewalld zone to allow postgresql podman network to work without firewalld interference</description>
+	<interface name="postgresql" />
+	<service name="dns" />
+</zone>
