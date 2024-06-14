@@ -1,0 +1,47 @@
+
+
+#
+# Seed for Server Private Key
+#
+
+key_seed = "{{ service_lldap_key_seed|mandatory }}"
+
+#
+# Secret for Signing JWT Signatures
+#
+
+jwt_secret = "{{ service_lldap_jwt_secret|mandatory }}"
+
+#
+# Common Distinguished Name Components for All Users
+#
+
+ldap_base_dn = "{{ service_lldap_ldap_base_dn|mandatory }}"
+
+#
+# Attributes for Admin User
+#
+
+{% if service_lldap_ldap_user_dn is defined %}
+ldap_user_dn = "{{ service_lldap_ldap_user_dn }}"
+{% endif %}
+{% if service_lldap_ldap_user_email is defined %}
+ldap_user_email = "{{ service_lldap_ldap_user_email }}"
+{% endif %}
+ldap_user_pass = "{{ service_lldap_ldap_user_pass|mandatory }}"
+
+#
+# Database Configuration
+#
+
+database_url = "postgres://lldap:{{ service_lldap_database_pass|mandatory }}@systemd-postgresql/lldap"
+{% if service_lldap_http_url is defined %}
+
+#
+# Web Frontend Configuration
+#
+
+http_url = "{{ service_lldap_http_url }}"
+{% endif %}
+
+

@@ -1,0 +1,123 @@
+
+
+- import_playbook: "server.software.podman.yml"
+
+
+- hosts: "server"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    service_lldap_enabled: true
+    service_lldap_timezone: "Asia/Hong_Kong"
+    service_lldap_ldap_base_dn: "dc=kmchan3,dc=space"
+
+  tasks:
+
+    - name: "Setup LLDAP Service"
+      when: "service_lldap_enabled|default(false)"
+      block:
+
+        - name: "Setup LLDAP Service: Load Secrets"
+          ansible.builtin.include_vars:
+            file: "secrets/service.lldap.vault"
+
+        - name: "Setup LLDAP Service: Determine Podman Version"
+          ansible.builtin.package_facts:
+            manager: "rpm"
+
+        - name: "Setup LLDAP Service: Create Service Group"
+          ansible.builtin.group:
+            name: "lldap"
+            state: "present"
+            system: true
+          register: "service_lldap_group"
+
+        - name: "Setup LLDAP Service: Create Service Account"
+          ansible.builtin.user:
+            name: "lldap"
+            state: "present"
+            group: "lldap"
+            password: "!"
+            system: true
+            home: "/"
+            shell: "/sbin/nologin"
+            comment: "LLDAP"
+            create_home: false
+          register: "service_lldap_user"
+
+        - name: "Setup LLDAP Service: Create Configuration Directory"
+          ansible.builtin.file:
+            dest: "/etc/lldap"
+            state: "directory"
+            owner: "lldap"
+            group: "lldap"
+            mode: "0700"
+
+        - name: "Setup LLDAP Service: Create Configuration File"
+          ansible.builtin.template:
+            dest: "/etc/lldap/lldap_config.toml"
+            src: "{{ playbook_dir }}/files/common/etc/lldap/lldap_config.toml.j2"
+            owner: "lldap"
+            group: "lldap"
+            mode: "0600"
+
+        - name: "Setup LLDAP Service: Create PostgreSQL User"
+          community.postgresql.postgresql_user:
+            name: "lldap"
+            state: "present"
+            password: "{{ service_lldap_database_pass }}"
+            login_host: "localhost"
+            login_port: 5432
+            login_user: "postgres"
+
+        - name: "Setup LLDAP Service: Create PostgreSQL Database"
+          community.postgresql.postgresql_db:
+            name: "lldap"
+            state: "present"
+            owner: "lldap"
+            login_host: "localhost"
+            login_port: 5432
+            login_user: "postgres"
+
+        - name: "Setup LLDAP Service: Install Podman Quadlet Files"
+          ansible.builtin.template:
+            dest: "{{ item }}"
+            src: "{{ playbook_dir }}/files/common/{{ item }}.j2"
+            owner: "root"
+            group: "root"
+            mode: "0644"
+          loop:
+            - "/etc/containers/systemd/lldap.container"
+            - "/etc/containers/systemd/lldap.network"
+
+        - name: "Setup LLDAP Service: Install Firewalld Configuration File"
+          ansible.builtin.template:
+            dest: "/etc/firewalld/zones/lldap.xml"
+            src: "{{ playbook_dir }}/files/common/etc/firewalld/zones/lldap.xml.j2"
+            owner: "root"
+            group: "root"
+            mode: "0644"
+
+        - name: "Setup LLDAP Service: Update Avahi Configuration File"
+          ansible.builtin.lineinfile:
+            path: "/etc/avahi/avahi-daemon.conf"
+            create: false
+            state: "present"
+            regexp: "{{ item.regexp }}"
+            line: "{{ item.line }}"
+            backrefs: "{{ item.backrefs }}"
+            insertafter: '^\[server\]\s*$'
+          loop:
+            - regexp: '^[#%].*deny-interfaces\s*=.*$'
+              line: 'deny-interfaces=lldap'
+              backrefs: true
+            - regexp: '^\s*deny-interfaces\s*=\s*$'
+              line: 'deny-interfaces=lldap'
+              backrefs: true
+            - regexp: '^\s*deny-interfaces\s*=\s*((?!(\s*[A-Za-z0-9\-\_]+\s*,)*\s*lldap\s*(,\s*[A-Za-z0-9\-\_]+\s*)*).*)\s*$'
+              line: 'deny-interfaces=\1, lldap'
+              backrefs: true
+
+
