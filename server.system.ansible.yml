@@ -18,6 +18,7 @@
           - "ansible-collection-community-postgresql"
           - "ansible-collection-containers-podman"
           - "python3-netaddr"
+          - "python3-psycopg2"
         state: "latest"
 
 
