@@ -1,0 +1,35 @@
+
+[Unit]
+Description=Authelia Container
+After=network-online.target
+
+[Service]
+TimeoutStartSec=900
+
+[Container]
+Image=docker.io/authelia/authelia:latest
+Exec=authelia --config=/config/configuration.yml --config=/config/secrets.yml --config=/config/oidc_clients.yml
+Volume=/etc/authelia:/config:rw,nodev,noexec,nosuid,z
+User={{ service_authelia_user.uid }}
+Group={{ service_authelia_group.gid }}
+{% if ansible_facts.packages.podman is defined and ansible_facts.packages.podman[0].version is ansible.builtin.version('4.8.0', '>=') %}
+UIDMap=0:65534:1
+UIDMap={{ service_authelia_user.uid }}:{{ service_authelia_user.uid }}:1
+GIDMap=0:65534:1
+GIDMap={{ service_authelia_group.gid }}:{{ service_authelia_group.gid }}:1
+{% else %}
+PodmanArgs=--uidmap 0:65534:1 --uidmap {{ service_authelia_user.uid }}:{{ service_authelia_user.uid }}:1 --gidmap 0:65534:1 --gidmap {{ service_authelia_dialout_group.gid }}:{{ service_authelia_dialout_group.gid }}:1 --gidmap {{ service_authelia_group.gid }}:{{ service_authelia_group.gid }}:1
+{% endif %}
+Network=podman
+Network=caddy.network
+Network=lldap.network
+Network=postgresql.network
+Label="caddy={{ service_authelia_caddy_integration.hostname|mandatory }}"
+Label="caddy.reverse_proxy={{ '{{' }}upstreams 9091{{ '}}' }}"
+Environment=TZ={{ service_authelia_timezone|default('UTC') }}
+NoNewPrivileges=yes
+AutoUpdate=local
+
+[Install]
+WantedBy=multi-user.target default.target
+

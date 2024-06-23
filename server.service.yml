@@ -1,5 +1,6 @@
 
 
+- import_playbook: "server.service.authelia.yml"
 - import_playbook: "server.service.caddy.yml"
 - import_playbook: "server.service.ddclient.yml"
 - import_playbook: "server.service.home_assistant.yml"
