@@ -1,0 +1,74 @@
+
+
+- import_playbook: "server.software.podman.yml"
+
+
+- hosts: "server"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    service_esphome_enabled: true
+    service_esphome_dashboard_use_ping: false
+
+    service_esphome_caddy_integration:
+      hostname: "esphome.kmchan3.space"
+
+  tasks:
+
+    - name: "Setup ESPHome"
+      when: "service_esphome_enabled|default(false)"
+      block:
+
+        - name: "Setup ESPHome Service: Determine Podman Version"
+          ansible.builtin.package_facts:
+            manager: "rpm"
+
+        - name: "Setup ESPHome Service: Create ESPHome Group"
+          ansible.builtin.group:
+            name: "esphome"
+            state: "present"
+            system: true
+          register: "service_esphome_group"
+
+        - name: "Setup ESPHome Service: Create ESPHome Account"
+          ansible.builtin.user:
+            name: "esphome"
+            state: "present"
+            group: "esphome"
+            password: "!"
+            system: true
+            home: "/"
+            shell: "/sbin/nologin"
+            comment: "ESPHome"
+            create_home: false
+          register: "service_esphome_user"
+
+        - name: "Setup ESPHome: Create Configuration Directory"
+          ansible.builtin.file:
+            dest: "/etc/esphome"
+            state: "directory"
+            owner: "esphome"
+            group: "esphome"
+            mode: "0750"
+
+        - name: "Setup ESPHome: Create Data Directory"
+          ansible.builtin.file:
+            dest: "/var/lib/esphome"
+            state: "directory"
+            owner: "esphome"
+            group: "esphome"
+            mode: "0750"
+
+        - name: "Setup ESPHome: Install Podman Quadlet Files"
+          ansible.builtin.template:
+            dest: "{{ item }}"
+            src: "{{ playbook_dir }}/files/common/{{ item }}.j2"
+            owner: "root"
+            group: "root"
+            mode: "0644"
+          loop:
+            - "/etc/containers/systemd/esphome.container"
+
+
