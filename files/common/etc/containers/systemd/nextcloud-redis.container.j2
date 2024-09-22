@@ -1,0 +1,28 @@
+
+[Unit]
+Description=Nextcloud Redis Container
+After=network-online.target
+
+[Service]
+TimeoutStartSec=900
+
+[Container]
+Image=docker.io/library/redis:latest
+Volume=/var/lib/nextcloud/redis:/data:rw,nodev,noexec,nosuid,z
+User={{ service_nextcloud_user.uid }}
+Group={{ service_nextcloud_group.gid }}
+{% if ansible_facts.packages.podman is defined and ansible_facts.packages.podman[0].version is ansible.builtin.version('4.8.0', '>=') %}
+UIDMap=0:65534:1
+UIDMap={{ service_nextcloud_user.uid }}:{{ service_nextcloud_user.uid }}:1
+GIDMap=0:65534:1
+GIDMap={{ service_nextcloud_group.gid }}:{{ service_nextcloud_group.gid }}:1
+{% else %}
+PodmanArgs=--uidmap 0:65534:1 --uidmap {{ service_nextcloud_user.uid }}:{{ service_nextcloud_user.uid }}:1 --gidmap 0:65534:1 --gidmap {{ service_nextcloud_group.gid }}:{{ service_nextcloud_group.gid }}:1
+{% endif %}
+Network=nextcloud.network
+NoNewPrivileges=yes
+AutoUpdate=local
+
+[Install]
+WantedBy=multi-user.target default.target
+

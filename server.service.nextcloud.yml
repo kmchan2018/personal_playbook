@@ -1,0 +1,225 @@
+
+
+- import_playbook: "server.software.podman.yml"
+
+
+- hosts: "server"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    service_nextcloud_enabled: true
+    service_nextcloud_version: 29
+
+    service_nextcloud_environments:
+      apache_disable_rewrite_ip: 1
+      trusted_proxies: "10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
+      postgres_host: "systemd-postgresql"
+      postgres_db: "nextcloud"
+      postgres_user: "nextcloud"
+      redis_host: "systemd-nextcloud-redis"
+      nextcloud_admin_user: "admin"
+      nextcloud_init_htaccess: 1
+      nextcloud_trusted_domains: "nextcloud.kmchan3.space"
+
+    service_nextcloud_secrets:
+      postgres_password: "{{ service_nextcloud_vault.postgres_password|mandatory }}"
+      nextcloud_admin_password: "{{ service_nextcloud_vault.nextcloud_admin_password|mandatory }}"
+
+    service_nextcloud_apps:
+      - "calendar"
+      - "contacts"
+      - "user_oidc"
+
+    service_nextcloud_configs:
+      system:
+        default_language: 'zh'
+        default_locale: 'zh_HK'
+        default_phone_region: 'HK'
+        default_timezone: 'Asia/Hong_Kong'
+        maintenance_window_start: 18
+      apps:
+        user_oidc:
+          use_pkce: true
+          single_logout: true
+          allow_multiple_user_backends: false
+
+    service_nextcloud_user_oidc:
+      provider_id: "authelia"
+      client_id: "nextcloud"
+      client_secret: "{{ service_nextcloud_vault.oidc_client_secret.plain|mandatory }}"
+      discovery_url: "https://auth.kmchan3.space/.well-known/openid-configuration"
+      scope: "openid email profile"
+
+    service_nextcloud_authelia_integration:
+      client_id: 'nextcloud'
+      client_name: 'NextCloud'
+      client_secret: "{{ service_nextcloud_vault.oidc_client_secret.digest|mandatory }}"
+      public: false
+      authorization_policy: 'one_factor'
+      require_pkce: true
+      pkce_challenge_method: 'S256'
+      redirect_uris:
+        - 'https://nextcloud.kmchan3.space/apps/user_oidc/code'
+      scopes:
+        - 'openid'
+        - 'profile'
+        - 'email'
+        - 'groups'
+      consent_mode: 'pre-configured'
+      pre_configured_consent_duration: '3y'
+      userinfo_signed_response_alg: 'none'
+      token_endpoint_auth_method: 'client_secret_basic'
+
+    service_nextcloud_caddy_integration:
+      hostname: "nextcloud.kmchan3.space"
+      port: 80
+
+  tasks:
+
+    - name: "Setup Nextcloud"
+      when: "service_nextcloud_enabled|default(false)"
+      block:
+
+        - name: "Setup Nextcloud Service: Load Secrets"
+          ansible.builtin.include_vars:
+            file: "secrets/service.nextcloud.vault"
+
+        - name: "Setup Nextcloud Service: Determine Podman Version"
+          ansible.builtin.package_facts:
+            manager: "rpm"
+
+        - name: "Setup Nextcloud Service: Create Service Group"
+          ansible.builtin.group:
+            name: "nextcloud"
+            state: "present"
+            system: true
+          register: "service_nextcloud_group"
+
+        - name: "Setup Nextcloud Service: Create Service Account"
+          ansible.builtin.user:
+            name: "nextcloud"
+            state: "present"
+            group: "nextcloud"
+            password: "!"
+            system: true
+            home: "/"
+            shell: "/sbin/nologin"
+            comment: "Nextcloud"
+            create_home: false
+          register: "service_nextcloud_user"
+
+        - name: "Setup Nextcloud Service: Create Configuration Directories"
+          ansible.builtin.file:
+            dest: "{{ item }}"
+            state: "directory"
+            owner: "nextcloud"
+            group: "nextcloud"
+            mode: "0755"
+          loop:
+            - "/etc/nextcloud"
+            - "/etc/nextcloud/secrets"
+
+        - name: "Setup Nextcloud Service: Create Data Directories"
+          ansible.builtin.file:
+            dest: "{{ item }}"
+            state: "directory"
+            owner: "nextcloud"
+            group: "nextcloud"
+            mode: "0755"
+          loop:
+            - "/var/lib/nextcloud"
+            - "/var/lib/nextcloud/main"
+            - "/var/lib/nextcloud/data"
+            - "/var/lib/nextcloud/hooks"
+            - "/var/lib/nextcloud/hooks/pre-installation"
+            - "/var/lib/nextcloud/hooks/post-installation"
+            - "/var/lib/nextcloud/hooks/pre-upgrade"
+            - "/var/lib/nextcloud/hooks/post-upgrade"
+            - "/var/lib/nextcloud/hooks/before-starting"
+            - "/var/lib/nextcloud/redis"
+
+        - name: "Setup Nextcloud Service: Create Configuration Files"
+          ansible.builtin.template:
+            dest: "/etc/nextcloud/{{ item }}"
+            src: "{{ playbook_dir }}/files/common/etc/nextcloud/{{ item }}.j2"
+            owner: "nextcloud"
+            group: "nextcloud"
+            mode: "0600"
+          loop:
+            - "local.config.php"
+            - "apps"
+            - "user_oidc"
+
+        - name: "Setup Nextcloud Service: Create Secret Files"
+          ansible.builtin.template:
+            dest: "/etc/nextcloud/secrets/{{ item }}"
+            src: "{{ playbook_dir }}/files/common/etc/nextcloud/secrets/secret.j2"
+            owner: "nextcloud"
+            group: "nextcloud"
+            mode: "0600"
+          loop: "{{ service_nextcloud_secrets|default({})|dict2items|map(attribute='key') }}"
+
+        - name: "Setup Nextcloud Service: Install Hook Files"
+          ansible.builtin.copy:
+            dest: "/var/lib/nextcloud/hooks/{{ item }}"
+            src: "{{ playbook_dir }}/files/common/var/lib/nextcloud/hooks/{{ item }}"
+            owner: "nextcloud"
+            group: "nextcloud"
+            mode: "0700"
+          loop:
+            - "post-installation/01-configs.sh"
+            - "post-installation/02-database.sh"
+            - "post-installation/03-apps.sh"
+            - "post-installation/04-user-oidc.sh"
+            - "pre-upgrade/01-configs.sh"
+            - "before-starting/01-configs.sh"
+
+        - name: "Setup Nextcloud Service: Install Podman Quadlet Files"
+          ansible.builtin.template:
+            dest: "{{ item }}"
+            src: "{{ playbook_dir }}/files/common/{{ item }}.j2"
+            owner: "root"
+            group: "root"
+            mode: "0644"
+          loop:
+            - "/etc/containers/systemd/nextcloud.container"
+            - "/etc/containers/systemd/nextcloud.network"
+            - "/etc/containers/systemd/nextcloud-redis.container"
+
+        - name: "Setup Nextcloud Service: Install Firewalld Configuration File"
+          ansible.builtin.template:
+            dest: "/etc/firewalld/zones/nextcloud.xml"
+            src: "{{ playbook_dir }}/files/common/etc/firewalld/zones/nextcloud.xml.j2"
+            owner: "root"
+            group: "root"
+            mode: "0644"
+
+        - name: "Setup Nextcloud Service: Update Authelia Configuration File"
+          ansible.builtin.blockinfile:
+            dest: "/etc/authelia/oidc_clients.yml"
+            state: "present"
+            block: "      - {{ service_nextcloud_authelia_integration|ansible.builtin.to_json }}"
+            marker: "# {mark} NEXTCLOUD OPENID CONNECT CONFIG"
+            insertbefore: "^# END CLIENT LIST$"
+
+        - name: "Setup Nextcloud Service: Create PostgreSQL User"
+          community.postgresql.postgresql_user:
+            name: "{{ service_nextcloud_environments.postgres_user }}"
+            state: "present"
+            password: "{{ service_nextcloud_secrets.postgres_password }}"
+            login_host: "localhost"
+            login_port: 5432
+            login_user: "postgres"
+
+        - name: "Setup Nextcloud Service: Create PostgreSQL Database"
+          community.postgresql.postgresql_db:
+            name: "{{ service_nextcloud_environments.postgres_db }}"
+            state: "present"
+            owner: "{{ service_nextcloud_environments.postgres_user }}"
+            login_host: "localhost"
+            login_port: 5432
+            login_user: "postgres"
+
+

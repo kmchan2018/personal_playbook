@@ -7,6 +7,7 @@
 - import_playbook: "server.service.home_assistant.yml"
 - import_playbook: "server.service.lldap.yml"
 - import_playbook: "server.service.mosquitto.yml"
+- import_playbook: "server.service.nextcloud.yml"
 - import_playbook: "server.service.postgresql.yml"
 - import_playbook: "server.service.zigbee2mqtt.yml"
 

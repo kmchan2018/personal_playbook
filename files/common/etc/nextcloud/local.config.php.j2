@@ -1,0 +1,34 @@
+<?php
+
+$CONFIG = [
+
+{% for config in service_nextcloud_configs.system|default({})|dict2items %}
+{% if config.value is boolean %}
+  '{{ config.key }}' => {{ 'true' if config.value else 'false' }},
+{% elif config.value is integer %}
+  '{{ config.key }}' => {{ config.value }},
+{% elif config.value is number %}
+  '{{ config.key }}' => {{ config.value }},
+{% elif config.value is string %}
+  '{{ config.key }}' => '{{ config.value }}',
+{% endif %}
+{% endfor %}
+{% for app in service_nextcloud_configs.apps|default({})|dict2items %}
+
+  '{{ app.key }}' => [
+{% for config in app.value|default({})|dict2items %}
+{% if config.value is boolean %}
+    '{{ config.key }}' => {{ 'true' if config.value else 'false' }},
+{% elif config.value is integer %}
+    '{{ config.key }}' => {{ config.value }},
+{% elif config.value is number %}
+    '{{ config.key }}' => {{ config.value }},
+{% elif config.value is string %}
+    '{{ config.key }}' => '{{ config.value }}',
+{% endif %}
+{% endfor %}
+  ],
+{% endfor %}
+
+];
+

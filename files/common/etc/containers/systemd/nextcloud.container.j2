@@ -1,0 +1,47 @@
+{%- set uid = 33 %}
+{%- set gid = 33 %}
+
+[Unit]
+Description=Nextcloud Container
+After=network-online.target
+
+[Service]
+TimeoutStartSec=900
+
+[Container]
+Image=docker.io/library/nextcloud:{{ service_nextcloud_version|mandatory }}-apache
+Volume=/etc/nextcloud:/config:ro,nodev,noexec,nosuid,z
+Volume=/var/lib/nextcloud/main:/var/www/html:rw,nodev,nosuid,z
+Volume=/var/lib/nextcloud/data:/data:rw,nodev,noexec,nosuid,z
+Volume=/var/lib/nextcloud/hooks/pre-installation:/docker-entrypoint-hooks.d/pre-installation:ro,nodev,nosuid,z
+Volume=/var/lib/nextcloud/hooks/post-installation:/docker-entrypoint-hooks.d/post-installation:ro,nodev,nosuid,z
+Volume=/var/lib/nextcloud/hooks/pre-upgrade:/docker-entrypoint-hooks.d/pre-upgrade:ro,nodev,nosuid,z
+Volume=/var/lib/nextcloud/hooks/post-upgrade:/docker-entrypoint-hooks.d/post-upgrade:ro,nodev,nosuid,z
+Volume=/var/lib/nextcloud/hooks/before-starting:/docker-entrypoint-hooks.d/before-starting:ro,nodev,nosuid,z
+{% if ansible_facts.packages.podman is defined and ansible_facts.packages.podman[0].version is ansible.builtin.version('4.8.0', '>=') %}
+UIDMap=0:0:1
+UIDMap={{ uid }}:{{ service_nextcloud_user.uid }}:1
+GIDMap=0:0:1
+GIDMap={{ gid }}:{{ service_nextcloud_group.gid }}:1
+{% else %}
+PodmanArgs=--uidmap 0:65534:1 --uidmap {{ uid }}:{{ service_nextcloud_user.uid }}:1 --gidmap 0:65534:1 --gidmap {{ gid }}:{{ service_nextcloud_group.gid }}:1
+{% endif %}
+Network=podman
+Network=caddy.network
+Network=nextcloud.network
+Network=postgresql.network
+Environment=NEXTCLOUD_DATA_DIR=/data
+{% for item in service_nextcloud_environments|default({})|dict2items %}
+Environment="{{ item.key|upper }}={{ item.value }}"
+{% endfor %}
+{% for item in service_nextcloud_secrets|default({})|dict2items %}
+Environment="{{ item.key|upper }}_FILE=/config/secrets/{{ item.key }}"
+{% endfor %}
+Label="caddy={{ service_nextcloud_caddy_integration.hostname }}"
+Label="caddy.reverse_proxy={{ '{{' }}upstreams {{ service_nextcloud_caddy_integration.port }}{{ '}}' }}"
+NoNewPrivileges=yes
+AutoUpdate=local
+
+[Install]
+WantedBy=multi-user.target default.target
+
