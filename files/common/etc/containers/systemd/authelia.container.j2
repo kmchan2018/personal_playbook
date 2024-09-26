@@ -26,6 +26,11 @@ Network=lldap.network
 Network=postgresql.network
 Label="caddy={{ service_authelia_caddy_integration.hostname|mandatory }}"
 Label="caddy.reverse_proxy={{ '{{' }}upstreams 9091{{ '}}' }}"
+Label="caddy.log.output=file /log/authelia.log"
+Label="caddy.log.output.roll_uncompress"
+Label="caddy.log.output.roll_size=50MiB"
+Label="caddy.log.output.roll_keep=10"
+Label="caddy.log.output.roll_keep_for=168h"
 Environment=TZ={{ service_authelia_timezone|default('UTC') }}
 NoNewPrivileges=yes
 AutoUpdate=local

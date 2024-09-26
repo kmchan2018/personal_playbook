@@ -71,6 +71,8 @@
       telemetry:
         metrics:
           enabled: false
+      log:
+        level: "warn"
 
     service_authelia_secrets:
       authentication_backend:
