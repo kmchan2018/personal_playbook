@@ -10,6 +10,7 @@ TimeoutStartSec=900
 Image=docker.io/lucaslorentz/caddy-docker-proxy:{{ service_caddy_version|mandatory }}
 Volume=/etc/caddy:/data:rw,nodev,noexec,nosuid,z
 Volume=/var/cache/caddy:/config:rw,nodev,noexec,nosuid,z
+Volume=/var/log/caddy:/log:rw,nodev,noexec,nosuid,z
 User={{ service_caddy_user.uid }}
 Group={{ service_caddy_group.gid }}
 {% if ansible_facts.packages.podman is defined and ansible_facts.packages.podman[0].version is ansible.builtin.version('4.8.0', '>=') %}

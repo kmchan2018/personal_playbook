@@ -64,6 +64,14 @@
             group: "caddy"
             mode: "0750"
 
+        - name: "Setup Caddy Service: Create Log Directory"
+          ansible.builtin.file:
+            dest: "/var/log/caddy"
+            state: "directory"
+            owner: "caddy"
+            group: "caddy"
+            mode: "0750"
+
         - name: "Setup Caddy Service: Install Podman Quadlet Files"
           ansible.builtin.template:
             dest: "{{ item }}"
