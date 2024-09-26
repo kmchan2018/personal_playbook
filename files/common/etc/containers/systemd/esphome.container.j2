@@ -35,6 +35,11 @@ Label="caddy.forward_auth=systemd-authelia:9091"
 Label="caddy.forward_auth.uri=/api/authz/forward-auth"
 Label="caddy.forward_auth.copy_headers=Remote-User Remote-Groups Remote-Email Remote-Name"
 Label="caddy.reverse_proxy={{ '{{' }}upstreams 6052{{ '}}' }}"
+Label="caddy.log.output=file /log/esphome.log"
+Label="caddy.log.output.roll_uncompress"
+Label="caddy.log.output.roll_size=50MiB"
+Label="caddy.log.output.roll_keep=10"
+Label="caddy.log.output.roll_keep_for=168h"
 {% if service_esphome_dashboard_use_ping|default(false) %}
 AddCapability=NET_RAW
 {% endif %}
