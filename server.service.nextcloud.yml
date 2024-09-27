@@ -34,6 +34,7 @@
 
     service_nextcloud_configs:
       system:
+        dbpersistent: true
         default_language: 'zh'
         default_locale: 'zh_HK'
         default_phone_region: 'HK'
