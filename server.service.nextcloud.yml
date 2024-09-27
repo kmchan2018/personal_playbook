@@ -39,6 +39,8 @@
         default_phone_region: 'HK'
         default_timezone: 'Asia/Hong_Kong'
         maintenance_window_start: 18
+        skeletondirectory: ''
+        templatedirectory: ''
       apps:
         user_oidc:
           use_pkce: true
