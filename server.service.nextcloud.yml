@@ -188,6 +188,23 @@
             - "/etc/containers/systemd/nextcloud.network"
             - "/etc/containers/systemd/nextcloud-redis.container"
 
+        - name: "Setup Nextcloud Service: Install Cron Timer Files"
+          ansible.builtin.copy:
+            dest: "/etc/systemd/system/{{ item }}"
+            src: "{{ playbook_dir }}/files/common/etc/systemd/system/{{ item }}"
+            owner: "root"
+            group: "root"
+            mode: "0644"
+          loop:
+            - "nextcloud-cron.service"
+            - "nextcloud-cron.timer"
+
+        - name: "Setup Nextcloud Service: Enable Cron Timer"
+          ansible.builtin.systemd_service:
+            name: "nextcloud-cron.timer"
+            enabled: true
+            daemon-reload: true
+
         - name: "Setup Nextcloud Service: Install Firewalld Configuration File"
           ansible.builtin.template:
             dest: "/etc/firewalld/zones/nextcloud.xml"
