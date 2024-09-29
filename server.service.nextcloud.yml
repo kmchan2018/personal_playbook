@@ -28,8 +28,12 @@
       nextcloud_admin_password: "{{ service_nextcloud_vault.nextcloud_admin_password|mandatory }}"
 
     service_nextcloud_apps:
+      - "bookmarks"
       - "calendar"
       - "contacts"
+      - "deck"
+      - "external"
+      - "notes"
       - "user_oidc"
 
     service_nextcloud_configs:
