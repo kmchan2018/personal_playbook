@@ -8,8 +8,8 @@ TimeoutStartSec=900
 
 [Container]
 Image=docker.io/lucaslorentz/caddy-docker-proxy:{{ service_caddy_version|mandatory }}
-Volume=/etc/caddy:/data:rw,nodev,noexec,nosuid,z
-Volume=/var/cache/caddy:/config:rw,nodev,noexec,nosuid,z
+Volume=/etc/caddy:/data/caddy:rw,nodev,noexec,nosuid,z
+Volume=/var/cache/caddy:/config/caddy:rw,nodev,noexec,nosuid,z
 Volume=/var/lib/caddy:/www:ro,nodev,noexec,nosuid,z
 Volume=/var/log/caddy:/log:rw,nodev,noexec,nosuid,z
 User={{ service_caddy_user.uid }}
