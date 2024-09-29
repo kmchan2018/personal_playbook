@@ -9,9 +9,9 @@ After=network-online.target
 TimeoutStartSec=900
 
 [Container]
-Image=docker.io/library/nextcloud:{{ service_nextcloud_version|mandatory }}-apache
+Image=docker.io/library/nextcloud:{{ service_nextcloud_version|mandatory }}-fpm
 Volume=/etc/nextcloud:/config:ro,nodev,noexec,nosuid,z
-Volume=/var/lib/nextcloud/main:/var/www/html:rw,nodev,nosuid,z
+Volume=/var/lib/caddy/nextcloud:/var/www/html:rw,nodev,nosuid,z
 Volume=/var/lib/nextcloud/data:/data:rw,nodev,noexec,nosuid,z
 Volume=/var/lib/nextcloud/hooks/pre-installation:/docker-entrypoint-hooks.d/pre-installation:ro,nodev,nosuid,z
 Volume=/var/lib/nextcloud/hooks/post-installation:/docker-entrypoint-hooks.d/post-installation:ro,nodev,nosuid,z
@@ -38,7 +38,41 @@ Environment="{{ item.key|upper }}={{ item.value }}"
 Environment="{{ item.key|upper }}_FILE=/config/secrets/{{ item.key }}"
 {% endfor %}
 Label="caddy={{ service_nextcloud_caddy_integration.hostname }}"
-Label="caddy.reverse_proxy={{ '{{' }}upstreams {{ service_nextcloud_caddy_integration.port }}{{ '}}' }}"
+Label="caddy.0_@forbidden="
+Label="caddy.0_@forbidden.path_0=.git/*"
+Label="caddy.0_@forbidden.path_1=.svn/*"
+Label="caddy.0_@forbidden.path_2=*.backup*"
+Label="caddy.0_@forbidden.path_3=*.bak*"
+Label="caddy.0_@forbidden.path_4=*.old*"
+Label="caddy.0_@forbidden.path_5=*.original*"
+Label="caddy.0_@forbidden.path_6=*.swp*"
+Label="caddy.0_@forbidden.path_7=*~"
+Label="caddy.0_@forbidden.path_8=/.htaccess"
+Label="caddy.0_@forbidden.path_9=/.xml"
+Label="caddy.0_@forbidden.path_10=/3rdparty"
+Label="caddy.0_@forbidden.path_11=/README"
+Label="caddy.0_@forbidden.path_12=/config"
+Label="caddy.0_@forbidden.path_13=/console.php"
+Label="caddy.0_@forbidden.path_14=/cron.php"
+Label="caddy.0_@forbidden.path_15=/data/*"
+Label="caddy.0_@forbidden.path_16=/db_structure"
+Label="caddy.0_@forbidden.path_17=/lib/*"
+Label="caddy.0_@forbidden.path_18=/occ"
+Label="caddy.0_@forbidden.path_19=/templates/*"
+Label="caddy.0_@forbidden.path_20=/tests/*"
+Label="caddy.1_redir=/.well-known/carddav /remote.php/dav 301"
+Label="caddy.2_redir=/.well-known/caldav /remote.php/dav 301"
+Label="caddy.3_respond=@forbidden 404"
+Label="caddy.4_root=* /www/nextcloud"
+Label="caddy.5_php_fastcgi={{ '{{' }} upstreams 9000 {{ '}}' }}"
+Label="caddy.5_php_fastcgi.root=/var/www/html"
+Label="caddy.5_php_fastcgi.env_0=front_controller_active true"
+Label="caddy.6_file_server="
+Label="caddy.log.output=file /log/nextcloud.log"
+Label="caddy.log.output.roll_uncompress"
+Label="caddy.log.output.roll_size=50MiB"
+Label="caddy.log.output.roll_keep=10"
+Label="caddy.log.output.roll_keep_for=168h"
 NoNewPrivileges=yes
 AutoUpdate=local
 

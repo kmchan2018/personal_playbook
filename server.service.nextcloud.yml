@@ -77,7 +77,6 @@
 
     service_nextcloud_caddy_integration:
       hostname: "nextcloud.kmchan3.space"
-      port: 80
 
   tasks:
 
@@ -132,8 +131,8 @@
             group: "nextcloud"
             mode: "0755"
           loop:
+            - "/var/lib/caddy/nextcloud"
             - "/var/lib/nextcloud"
-            - "/var/lib/nextcloud/main"
             - "/var/lib/nextcloud/data"
             - "/var/lib/nextcloud/hooks"
             - "/var/lib/nextcloud/hooks/pre-installation"
