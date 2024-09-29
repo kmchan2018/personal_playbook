@@ -56,6 +56,14 @@
             group: "caddy"
             mode: "0750"
 
+        - name: "Setup Caddy Service: Create Data Directory"
+          ansible.builtin.file:
+            dest: "/var/lib/caddy"
+            state: "directory"
+            owner: "caddy"
+            group: "caddy"
+            mode: "0755"
+
         - name: "Setup Caddy Service: Create Cache Directory"
           ansible.builtin.file:
             dest: "/var/cache/caddy"
