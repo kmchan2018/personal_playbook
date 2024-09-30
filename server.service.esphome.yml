@@ -64,7 +64,7 @@
         - name: "Setup ESPHome: Install Podman Quadlet Files"
           ansible.builtin.template:
             dest: "{{ item }}"
-            src: "{{ playbook_dir }}/files/common/{{ item }}.j2"
+            src: "{{ playbook_dir }}/files/server/{{ item }}.j2"
             owner: "root"
             group: "root"
             mode: "0644"

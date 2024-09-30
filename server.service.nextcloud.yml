@@ -149,7 +149,7 @@
         - name: "Setup Nextcloud Service: Create Configuration Files"
           ansible.builtin.template:
             dest: "/etc/nextcloud/{{ item }}"
-            src: "{{ playbook_dir }}/files/common/etc/nextcloud/{{ item }}.j2"
+            src: "{{ playbook_dir }}/files/server/etc/nextcloud/{{ item }}.j2"
             owner: "nextcloud"
             group: "nextcloud"
             mode: "0600"
@@ -161,7 +161,7 @@
         - name: "Setup Nextcloud Service: Create Secret Files"
           ansible.builtin.template:
             dest: "/etc/nextcloud/secrets/{{ item }}"
-            src: "{{ playbook_dir }}/files/common/etc/nextcloud/secrets/secret.j2"
+            src: "{{ playbook_dir }}/files/server/etc/nextcloud/secrets/secret.j2"
             owner: "nextcloud"
             group: "nextcloud"
             mode: "0600"
@@ -170,7 +170,7 @@
         - name: "Setup Nextcloud Service: Install Hook Files"
           ansible.builtin.copy:
             dest: "/var/lib/nextcloud/hooks/{{ item }}"
-            src: "{{ playbook_dir }}/files/common/var/lib/nextcloud/hooks/{{ item }}"
+            src: "{{ playbook_dir }}/files/server/var/lib/nextcloud/hooks/{{ item }}"
             owner: "nextcloud"
             group: "nextcloud"
             mode: "0700"
@@ -185,7 +185,7 @@
         - name: "Setup Nextcloud Service: Install Podman Quadlet Files"
           ansible.builtin.template:
             dest: "{{ item }}"
-            src: "{{ playbook_dir }}/files/common/{{ item }}.j2"
+            src: "{{ playbook_dir }}/files/server/{{ item }}.j2"
             owner: "root"
             group: "root"
             mode: "0644"
@@ -197,7 +197,7 @@
         - name: "Setup Nextcloud Service: Install Cron Timer Files"
           ansible.builtin.copy:
             dest: "/etc/systemd/system/{{ item }}"
-            src: "{{ playbook_dir }}/files/common/etc/systemd/system/{{ item }}"
+            src: "{{ playbook_dir }}/files/server/etc/systemd/system/{{ item }}"
             owner: "root"
             group: "root"
             mode: "0644"
@@ -214,7 +214,7 @@
         - name: "Setup Nextcloud Service: Install Firewalld Configuration File"
           ansible.builtin.template:
             dest: "/etc/firewalld/zones/nextcloud.xml"
-            src: "{{ playbook_dir }}/files/common/etc/firewalld/zones/nextcloud.xml.j2"
+            src: "{{ playbook_dir }}/files/server/etc/firewalld/zones/nextcloud.xml.j2"
             owner: "root"
             group: "root"
             mode: "0644"

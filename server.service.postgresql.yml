@@ -66,7 +66,7 @@
         - name: "Setup PostgreSQL Service: Create Secret File"
           ansible.builtin.template:
             dest: "/var/lib/pgsql/password"
-            src: "{{ playbook_dir }}/files/common/var/lib/pgsql/password.j2"
+            src: "{{ playbook_dir }}/files/server/var/lib/pgsql/password.j2"
             owner: "postgres"
             group: "postgres"
             mode: "0600"
@@ -74,7 +74,7 @@
         - name: "Setup PostgreSQL Service: Create Root Password File"
           ansible.builtin.template:
             dest: "/root/.pgpass"
-            src: "{{ playbook_dir }}/files/common/root/.pgpass.j2"
+            src: "{{ playbook_dir }}/files/server/root/.pgpass.j2"
             owner: "root"
             group: "root"
             mode: "0600"
@@ -82,7 +82,7 @@
         - name: "Setup PostgreSQL Service: Install Podman Quadlet Files"
           ansible.builtin.template:
             dest: "{{ item }}"
-            src: "{{ playbook_dir }}/files/common/{{ item }}.j2"
+            src: "{{ playbook_dir }}/files/server/{{ item }}.j2"
             owner: "root"
             group: "root"
             mode: "0644"
@@ -93,7 +93,7 @@
         - name: "Setup PostgreSQL Service: Install Firewalld Configuration File"
           ansible.builtin.template:
             dest: "/etc/firewalld/zones/postgresql.xml"
-            src: "{{ playbook_dir }}/files/common/etc/firewalld/zones/postgresql.xml.j2"
+            src: "{{ playbook_dir }}/files/server/etc/firewalld/zones/postgresql.xml.j2"
             owner: "root"
             group: "root"
             mode: "0644"

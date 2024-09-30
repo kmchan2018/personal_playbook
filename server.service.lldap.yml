@@ -58,7 +58,7 @@
         - name: "Setup LLDAP Service: Create Configuration File"
           ansible.builtin.template:
             dest: "/etc/lldap/lldap_config.toml"
-            src: "{{ playbook_dir }}/files/common/etc/lldap/lldap_config.toml.j2"
+            src: "{{ playbook_dir }}/files/server/etc/lldap/lldap_config.toml.j2"
             owner: "lldap"
             group: "lldap"
             mode: "0600"
@@ -84,7 +84,7 @@
         - name: "Setup LLDAP Service: Install Podman Quadlet Files"
           ansible.builtin.template:
             dest: "{{ item }}"
-            src: "{{ playbook_dir }}/files/common/{{ item }}.j2"
+            src: "{{ playbook_dir }}/files/server/{{ item }}.j2"
             owner: "root"
             group: "root"
             mode: "0644"
@@ -95,7 +95,7 @@
         - name: "Setup LLDAP Service: Install Firewalld Configuration File"
           ansible.builtin.template:
             dest: "/etc/firewalld/zones/lldap.xml"
-            src: "{{ playbook_dir }}/files/common/etc/firewalld/zones/lldap.xml.j2"
+            src: "{{ playbook_dir }}/files/server/etc/firewalld/zones/lldap.xml.j2"
             owner: "root"
             group: "root"
             mode: "0644"

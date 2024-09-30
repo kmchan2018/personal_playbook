@@ -64,7 +64,7 @@
         - name: "Setup Zigbee2MQTT Service: Install Podman Quadlet File"
           ansible.builtin.template:
             dest: "/etc/containers/systemd/zigbee2mqtt.container"
-            src: "{{ playbook_dir }}/files/common/etc/containers/systemd/zigbee2mqtt.container.j2"
+            src: "{{ playbook_dir }}/files/server/etc/containers/systemd/zigbee2mqtt.container.j2"
             owner: "root"
             group: "root"
             mode: "0644"
@@ -72,7 +72,7 @@
         - name: "Setup Zigbee2MQTT Service: Install Firewalld Configuration File"
           ansible.builtin.template:
             dest: "/etc/firewalld/services/zigbee2mqtt.xml"
-            src: "{{ playbook_dir }}/files/common/etc/firewalld/services/zigbee2mqtt.xml.j2"
+            src: "{{ playbook_dir }}/files/server/etc/firewalld/services/zigbee2mqtt.xml.j2"
             owner: "root"
             group: "root"
             mode: "0644"

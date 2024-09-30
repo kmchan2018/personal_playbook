@@ -142,7 +142,7 @@
         - name: "Setup Authelia Service: Create Configuration File"
           ansible.builtin.template:
             dest: "/etc/authelia/configuration.yml"
-            src: "{{ playbook_dir }}/files/common/etc/authelia/configuration.yml.j2"
+            src: "{{ playbook_dir }}/files/server/etc/authelia/configuration.yml.j2"
             owner: "authelia"
             group: "authelia"
             mode: "0644"
@@ -150,7 +150,7 @@
         - name: "Setup Authelia Service: Create Secret File"
           ansible.builtin.template:
             dest: "/etc/authelia/secrets.yml"
-            src: "{{ playbook_dir }}/files/common/etc/authelia/secrets.yml.j2"
+            src: "{{ playbook_dir }}/files/server/etc/authelia/secrets.yml.j2"
             owner: "authelia"
             group: "authelia"
             mode: "0600"
@@ -158,7 +158,7 @@
         - name: "Setup Authelia Service: Create Stub OpenID Connect Clients File"
           ansible.builtin.copy:
             dest: "/etc/authelia/oidc_clients.yml"
-            src: "{{ playbook_dir }}/files/common/etc/authelia/oidc_clients.yml"
+            src: "{{ playbook_dir }}/files/server/etc/authelia/oidc_clients.yml"
             owner: "authelia"
             group: "authelia"
             mode: "0600"
@@ -167,7 +167,7 @@
         - name: "Setup Authelia Service: Install Podman Quadlet Files"
           ansible.builtin.template:
             dest: "/etc/containers/systemd/authelia.container"
-            src: "{{ playbook_dir }}/files/common/etc/containers/systemd/authelia.container.j2"
+            src: "{{ playbook_dir }}/files/server/etc/containers/systemd/authelia.container.j2"
             owner: "root"
             group: "root"
             mode: "0644"
