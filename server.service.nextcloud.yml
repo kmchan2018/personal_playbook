@@ -10,6 +10,7 @@
   vars:
 
     service_nextcloud_enabled: true
+    service_nextcloud_timezone: "Asia/Hong_Kong"
     service_nextcloud_version: 29
 
     service_nextcloud_environments:
@@ -42,7 +43,7 @@
         default_language: 'zh'
         default_locale: 'zh_HK'
         default_phone_region: 'HK'
-        default_timezone: 'Asia/Hong_Kong'
+        default_timezone: '{{ service_nextcloud_timezone }}'
         maintenance_window_start: 18
         skeletondirectory: ''
         templatedirectory: ''
@@ -91,10 +92,6 @@
         - name: "Setup Nextcloud Service: Load Secrets"
           ansible.builtin.include_vars:
             file: "secrets/service.nextcloud.vault"
-
-        - name: "Setup Nextcloud Service: Determine Podman Version"
-          ansible.builtin.package_facts:
-            manager: "rpm"
 
         - name: "Setup Nextcloud Service: Create Service Group"
           ansible.builtin.group:
@@ -182,17 +179,100 @@
             - "pre-upgrade/01-configs.sh"
             - "before-starting/01-configs.sh"
 
-        - name: "Setup Nextcloud Service: Install Podman Quadlet Files"
-          ansible.builtin.template:
-            dest: "{{ item }}"
-            src: "{{ playbook_dir }}/files/server/{{ item }}.j2"
-            owner: "root"
-            group: "root"
-            mode: "0644"
-          loop:
-            - "/etc/containers/systemd/nextcloud.container"
-            - "/etc/containers/systemd/nextcloud.network"
-            - "/etc/containers/systemd/nextcloud-redis.container"
+        - name: "Setup Nextcloud Service: Setup Podman Quadlets"
+          ansible.builtin.import_tasks:
+            file: "{{ playbook_dir }}/util.quadlet.yml"
+          vars:
+            util_task_prefix: "Setup Nextcloud Service"
+            util_file_basename: "nextcloud"
+            util_podman_quadlet_containers:
+              nextcloud:
+                title: "Nextcloud"
+                container:
+                  image: "docker.io/library/nextcloud:{{ service_nextcloud_version|mandatory }}-fpm"
+                  environment:
+                    - "TZ={{ service_nextcloud_timezone }}"
+                    - "NEXTCLOUD_DATA_DIR=/data"
+                    - "TRUSTED_PROXIES=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
+                    - "POSTGRES_HOST=systemd-postgresql"
+                    - "POSTGRES_DB=nextcloud"
+                    - "POSTGRES_USER=nextcloud"
+                    - "POSTGRES_PASSWORD_FILE=/config/secrets/postgres_password"
+                    - "REDIS_HOST=systemd-nextcloud-redis"
+                    - "NEXTCLOUD_ADMIN_USER=admin"
+                    - "NEXTCLOUD_ADMIN_PASSWORD_FILE=/config/secrets/nextcloud_admin_password"
+                    - "NEXTCLOUD_INIT_HTACCESS=1"
+                    - "NEXTCLOUD_TRUSTED_DOMAINS=nextcloud.kmchan3.space"
+                  uidmap: [ "0:0:1", "33:{{ service_nextcloud_user.uid}}:1" ]
+                  gidmap: [ "0:0:1", "33:{{ service_nextcloud_group.gid}}:1" ]
+                  volumes:
+                    - "/etc/nextcloud:/config:ro,nodev,noexec,nosuid,z"
+                    - "/var/lib/caddy/nextcloud:/var/www/html:rw,nodev,nosuid,z"
+                    - "/var/lib/nextcloud/data:/data:rw,nodev,noexec,nosuid,z"
+                    - "/var/lib/nextcloud/hooks/pre-installation:/docker-entrypoint-hooks.d/pre-installation:ro,nodev,nosuid,z"
+                    - "/var/lib/nextcloud/hooks/post-installation:/docker-entrypoint-hooks.d/post-installation:ro,nodev,nosuid,z"
+                    - "/var/lib/nextcloud/hooks/pre-upgrade:/docker-entrypoint-hooks.d/pre-upgrade:ro,nodev,nosuid,z"
+                    - "/var/lib/nextcloud/hooks/post-upgrade:/docker-entrypoint-hooks.d/post-upgrade:ro,nodev,nosuid,z"
+                    - "/var/lib/nextcloud/hooks/before-starting:/docker-entrypoint-hooks.d/before-starting:ro,nodev,nosuid,z"
+                  networks: [ "podman", "caddy.network", "nextcloud.network", "postgresql.network" ]
+                  timezone: "{{ service_nextcloud_timezone }}"
+                  labels:
+                    - "caddy={{ service_nextcloud_caddy_integration.hostname }}"
+                    - "caddy.0_@forbidden="
+                    - "caddy.0_@forbidden.path_0=.git/*"
+                    - "caddy.0_@forbidden.path_1=.svn/*"
+                    - "caddy.0_@forbidden.path_2=*.backup*"
+                    - "caddy.0_@forbidden.path_3=*.bak*"
+                    - "caddy.0_@forbidden.path_4=*.old*"
+                    - "caddy.0_@forbidden.path_5=*.original*"
+                    - "caddy.0_@forbidden.path_6=*.swp*"
+                    - "caddy.0_@forbidden.path_7=*~"
+                    - "caddy.0_@forbidden.path_8=/.htaccess"
+                    - "caddy.0_@forbidden.path_9=/.xml"
+                    - "caddy.0_@forbidden.path_10=/3rdparty"
+                    - "caddy.0_@forbidden.path_11=/README"
+                    - "caddy.0_@forbidden.path_12=/config"
+                    - "caddy.0_@forbidden.path_13=/console.php"
+                    - "caddy.0_@forbidden.path_14=/cron.php"
+                    - "caddy.0_@forbidden.path_15=/data/*"
+                    - "caddy.0_@forbidden.path_16=/db_structure"
+                    - "caddy.0_@forbidden.path_17=/lib/*"
+                    - "caddy.0_@forbidden.path_18=/occ"
+                    - "caddy.0_@forbidden.path_19=/templates/*"
+                    - "caddy.0_@forbidden.path_20=/tests/*"
+                    - "caddy.1_redir=/.well-known/carddav /remote.php/dav 301"
+                    - "caddy.2_redir=/.well-known/caldav /remote.php/dav 301"
+                    - "caddy.3_respond=@forbidden 404"
+                    - "caddy.4_root=* /www/nextcloud"
+                    - "caddy.5_php_fastcgi={{ '{{' }} upstreams 9000 {{ '}}' }}"
+                    - "caddy.5_php_fastcgi.root=/var/www/html"
+                    - "caddy.5_php_fastcgi.env_0=front_controller_active true"
+                    - "caddy.6_file_server="
+                    - "caddy.log.output=file /log/nextcloud.log"
+                    - "caddy.log.output.roll_uncompress"
+                    - "caddy.log.output.roll_size=50MiB"
+                    - "caddy.log.output.roll_keep=10"
+                    - "caddy.log.output.roll_keep_for=168h"
+                    - "caddy.header=Strict-Transport-Security max-age=31536000;includeSubDomains"
+                  auto_update: "local"
+              nextcloud-redis:
+                title: "Nextcloud Redis"
+                container:
+                  image: "docker.io/library/redis:latest"
+                  user: "{{ service_nextcloud_user.uid }}"
+                  group: "{{ service_nextcloud_group.gid }}"
+                  uidmap: [ "0:65534:1", "{{ service_nextcloud_user.uid }}:{{ service_nextcloud_user.uid}}:1" ]
+                  gidmap: [ "0:65534:1", "{{ service_nextcloud_group.gid }}:{{ service_nextcloud_group.gid}}:1" ]
+                  volumes: "/var/lib/nextcloud/redis:/data:rw,nodev,noexec,nosuid,z"
+                  networks: [ "nextcloud.network" ]
+                  auto_update: "local"
+            util_podman_quadlet_networks:
+              nextcloud:
+                title: "Nextcloud"
+                network:
+                  driver: "bridge"
+                  internal: true
+                  driver_opts: "isolate=strict"
 
         - name: "Setup Nextcloud Service: Install Cron Timer Files"
           ansible.builtin.copy:
@@ -210,14 +290,6 @@
             name: "nextcloud-cron.timer"
             enabled: true
             daemon-reload: true
-
-        - name: "Setup Nextcloud Service: Install Firewalld Configuration File"
-          ansible.builtin.template:
-            dest: "/etc/firewalld/zones/nextcloud.xml"
-            src: "{{ playbook_dir }}/files/server/etc/firewalld/zones/nextcloud.xml.j2"
-            owner: "root"
-            group: "root"
-            mode: "0644"
 
         - name: "Setup Nextcloud Service: Update Authelia Configuration File"
           ansible.builtin.blockinfile:

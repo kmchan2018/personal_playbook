@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<zone target="ACCEPT">
+	<short>Zone for the specified internal podman network interfaces</short>
+	<description>Firewalld zone to allow internal podman network interfaces to work without firewalld interference</description>
+{% for key, network in (util_podman_quadlet_networks|default({})).items() %}
+	<interface name="{{ key }}" />
+{% endfor %}
+	<service name="dns" />
+</zone>

@@ -21,10 +21,6 @@
       when: "service_zigbee2mqtt_enabled|default(false)"
       block:
 
-        - name: "Setup Zigbee2MQTT Service: Determine Podman Version"
-          ansible.builtin.package_facts:
-            manager: "rpm"
-
         - name: "Setup Zigbee2MQTT Service: Create Dialout Group"
           ansible.builtin.group:
             name: "dialout"
@@ -61,13 +57,30 @@
             group: "zigbee2mqtt"
             mode: "0750"
 
-        - name: "Setup Zigbee2MQTT Service: Install Podman Quadlet File"
-          ansible.builtin.template:
-            dest: "/etc/containers/systemd/zigbee2mqtt.container"
-            src: "{{ playbook_dir }}/files/server/etc/containers/systemd/zigbee2mqtt.container.j2"
-            owner: "root"
-            group: "root"
-            mode: "0644"
+        - name: "Setup Zigbee2MQTT Service: Setup Podman Quadlets"
+          ansible.builtin.import_tasks:
+            file: "{{ playbook_dir }}/util.quadlet.yml"
+          vars:
+            util_task_prefix: "Setup Zigbee2MQTT Service"
+            util_file_basename: "zigbee2mqtt"
+            util_podman_quadlet_containers:
+              zigbee2mqtt:
+                title: "Zigbee2MQTT"
+                requires: [ "mosquitto.service" ]
+                container:
+                  image: "docker.io/koenkk/zigbee2mqtt:latest"
+                  environment:
+                    TZ: "{{ service_zigbee2mqtt_timezone }}"
+                  user: "{{ service_zigbee2mqtt_user.uid }}"
+                  group: "{{ service_zigbee2mqtt_group.gid }}"
+                  uidmap: [ "0:65534:1", "{{ service_zigbee2mqtt_user.uid }}:{{ service_zigbee2mqtt_user.uid}}:1" ]
+                  gidmap: [ "0:65534:1", "{{ service_zigbee2mqtt_dialout_group.gid }}:{{ service_zigbee2mqtt_dialout_group.gid }}:1", "{{ service_zigbee2mqtt_group.gid }}:{{ service_zigbee2mqtt_group.gid}}:1" ]
+                  group_add: "{{ service_zigbee2mqtt_dialout_group.gid }}"
+                  volumes: [ "/var/lib/zigbee2mqtt:/app/data:rw,nodev,noexec,nosuid,z", "{{ service_zigbee2mqtt_device|mandatory }}:/dev/ttyUSB0:rw,z" ]
+                  networks: [ "podman", "mosquitto.network" ]
+                  ports: "{{ service_zigbee2mqtt_port|mandatory }}:{{ service_zigbee2mqtt_port|mandatory }}"
+                  timezone: "{{ service_zigbee2mqtt_timezone }}"
+                  auto_update: "local"
 
         - name: "Setup Zigbee2MQTT Service: Install Firewalld Configuration File"
           ansible.builtin.template:

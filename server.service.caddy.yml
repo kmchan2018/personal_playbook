@@ -10,8 +10,8 @@
   vars:
 
     service_caddy_enabled: true
-
     service_caddy_version: "2.8"
+    service_caddy_timezone: "Asia/Hong_Kong"
     service_caddy_http_port: 80
     service_caddy_https_port: 443
     service_caddy_control_network: "10.98.255.0/24"
@@ -23,10 +23,6 @@
     - name: "Setup Caddy Service"
       when: "service_caddy_enabled|default(false)"
       block:
-
-        - name: "Setup Caddy Service: Determine Podman Version"
-          ansible.builtin.package_facts:
-            manager: "rpm"
 
         - name: "Setup Caddy Service: Create Caddy Group"
           ansible.builtin.group:
@@ -80,38 +76,88 @@
             group: "caddy"
             mode: "0750"
 
-        - name: "Setup Caddy Service: Install Podman Quadlet Files"
-          ansible.builtin.template:
-            dest: "{{ item }}"
-            src: "{{ playbook_dir }}/files/server/{{ item }}.j2"
-            owner: "root"
-            group: "root"
-            mode: "0644"
-          loop:
-            - "/etc/containers/systemd/caddy.container"
-            - "/etc/containers/systemd/caddy.network"
-            - "/etc/containers/systemd/caddy-controller.container"
-            - "/etc/containers/systemd/caddy-controller.network"
-
-        - name: "Setup Caddy Service: Install Network Manager Configuration File"
-          ansible.builtin.template:
-            dest: "/etc/NetworkManager/conf.d/caddy.conf"
-            src: "{{ playbook_dir }}/files/server/etc/NetworkManager/conf.d/caddy.conf.j2"
-            owner: "root"
-            group: "root"
-            mode: "0644"
+        - name: "Setup LLDAP Service: Setup Podman Quadlets"
+          ansible.builtin.import_tasks:
+            file: "{{ playbook_dir }}/util.quadlet.yml"
+          vars:
+            util_task_prefix: "Setup Caddy Service"
+            util_file_basename: "caddy"
+            util_podman_quadlet_containers:
+              caddy:
+                title: "Caddy"
+                container:
+                  image: "docker.io/lucaslorentz/caddy-docker-proxy:{{ service_caddy_version|mandatory }}"
+                  environment:
+                    TZ: "{{ service_caddy_timezone|mandatory }}"
+                    CADDY_DOCKER_MODE: "server"
+                    CADDY_CONTROLLER_NETWORK: "{{ service_caddy_control_network|mandatory|ansible.utils.ipaddr('0') }}"
+                  user: "{{ service_caddy_user.uid }}"
+                  group: "{{ service_caddy_group.gid }}"
+                  uidmap: [ "0:65534:1", "{{ service_caddy_user.uid }}:{{ service_caddy_user.uid}}:1" ]
+                  gidmap: [ "0:65534:1", "{{ service_caddy_group.gid }}:{{ service_caddy_group.gid}}:1" ]
+                  volumes:
+                    - "/etc/caddy:/data/caddy:rw,nodev,noexec,nosuid,z"
+                    - "/var/cache/caddy:/config/caddy:rw,nodev,noexec,nosuid,z"
+                    - "/var/lib/caddy:/www:ro,nodev,noexec,nosuid,z"
+                    - "/var/log/caddy:/log:rw,nodev,noexec,nosuid,z"
+                  networks:
+                    - "podman"
+                    - "caddy.network"
+                    - "caddyctrl.network"
+                  ports:
+                    - "0.0.0.0:{{ service_caddy_http_port|default(80) }}:80"
+                    - "0.0.0.0:{{ service_caddy_https_port|default(443) }}:443"
+                  cap_add: "CAP_NET_BIND_SERVICE"
+                  timezone: "{{ service_caddy_timezone|mandatory }}"
+                  labels: "caddy_controlled_server="
+                  auto_update: "local"
+              caddy-controller:
+                title: "Caddy Controller"
+                requires: [ "podman.socket" ]
+                container:
+                  image: "docker.io/lucaslorentz/caddy-docker-proxy:{{ service_caddy_version|mandatory }}"
+                  environment:
+                    TZ: "{{ service_caddy_timezone|mandatory }}"
+                    CADDY_DOCKER_MODE: "controller"
+                    CADDY_CONTROLLER_NETWORK: "{{ service_caddy_control_network|mandatory|ansible.utils.ipaddr('0') }}"
+                    CADDY_INGRESS_NETWORKS: "systemd-caddy"
+                    CADDY_DOCKER_SOCKETS: "unix:///var/run/docker.sock"
+                    CADDY_DOCKER_APIS_VERSION: "1.40"
+                    CADDY_DOCKER_NO_SCOPE: "true"
+                  volumes: "/run/podman/podman.sock:/var/run/docker.sock:rw"
+                  networks: [ "podman", "caddy.network", "caddyctrl.network" ]
+                  security_opts: "label=disable"
+                  timezone: "{{ service_caddy_timezone|mandatory }}"
+                  auto_update: "local"
+            util_podman_quadlet_networks:
+              caddy:
+                title: "Caddy"
+                network:
+                  driver: "bridge"
+                  internal: true
+                  ipam:
+                    config:
+                      subnet: "{{ service_caddy_backend_network|mandatory|ansible.utils.ipaddr('0') }}"
+                      ip_range: "{{ service_caddy_backend_network|mandatory|ansible.utils.ipaddr('0') }}"
+                  driver_opts: "isolate=strict"
+              caddyctrl:
+                title: "Caddy Controller"
+                network:
+                  driver: "bridge"
+                  internal: true
+                  ipam:
+                    config:
+                      subnet: "{{ service_caddy_control_network|mandatory|ansible.utils.ipaddr('0') }}"
+                      ip_range: "{{ service_caddy_control_network|mandatory|ansible.utils.ipaddr('0') }}"
+                  driver_opts: "isolate=strict"
 
         - name: "Setup Caddy Service: Install Firewalld Configuration Files"
           ansible.builtin.template:
-            dest: "{{ item }}"
-            src: "{{ playbook_dir }}/files/server/{{ item }}.j2"
+            dest: "/etc/firewalld/services/caddy.xml"
+            src: "{{ playbook_dir }}/files/server//etc/firewalld/services/caddy.xml.j2"
             owner: "root"
             group: "root"
             mode: "0644"
-          loop:
-            - "/etc/firewalld/services/caddy.xml"
-            - "/etc/firewalld/zones/caddy.xml"
-            - "/etc/firewalld/zones/caddy-controller.xml"
 
         - name: "Setup Caddy Service: Add Service to Firewalld Zones"
           ansible.posix.firewalld:
@@ -123,28 +169,5 @@
           loop: "{{ service_caddy_firewall_zones|default([]) }}"
           retries: 3
           delay: 5
-
-        - name: "Setup Caddy Service: Update Avahi Configuration File"
-          ansible.builtin.lineinfile:
-            path: "/etc/avahi/avahi-daemon.conf"
-            create: false
-            state: "present"
-            regexp: "{{ item.regexp }}"
-            line: "{{ item.line }}"
-            backrefs: "{{ item.backrefs }}"
-            insertafter: '^\[server\]\s*$'
-          loop:
-            - regexp: '^[#%].*deny-interfaces\s*=.*$'
-              line: 'deny-interfaces=caddy, caddyctrl'
-              backrefs: true
-            - regexp: '^\s*deny-interfaces\s*=\s*$'
-              line: 'deny-interfaces=caddy, caddyctrl'
-              backrefs: true
-            - regexp: '^\s*deny-interfaces\s*=\s*((?!(\s*[A-Za-z0-9\-\_]+\s*,)*\s*caddy\s*(,\s*[A-Za-z0-9\-\_]+\s*)*).*)\s*$'
-              line: 'deny-interfaces=\1, caddy'
-              backrefs: true
-            - regexp: '^\s*deny-interfaces\s*=\s*((?!(\s*[A-Za-z0-9\-\_]+\s*,)*\s*caddyctrl\s*(,\s*[A-Za-z0-9\-\_]+\s*)*).*)\s*$'
-              line: 'deny-interfaces=\1, caddyctrl'
-              backrefs: true
 
 

@@ -1,0 +1,30 @@
+
+{%- import 'files/util/etc/containers/systemd/quadlet.inc.j2' as quadlet -%}
+
+{%- set key = item -%}
+{%- set spec = util_podman_quadlet_networks[item] -%}
+{%- set network = spec.network|mandatory %}
+
+[Unit]
+Description=Podman Quadlet for {{ spec.title|mandatory }} Network
+After=network-online.target
+
+[Network]
+{{- quadlet.simple_attribute(network, "driver", "Driver", True) }}
+{{- quadlet.boolean_attribute(network, "internal", "Internal") }}
+{{- quadlet.boolean_attribute(network, "enable_ipv6", "IPv6") }}
+{{- quadlet.simple_attribute(network.ipam, "driver", "IPAMDriver") }}
+{{- quadlet.simple_attribute(network.ipam.config, "subnet", "Subnet") }}
+{{- quadlet.simple_attribute(network.ipam.config, "ip_range", "IPRange") }}
+{{- quadlet.simple_attribute(network.ipam.config, "gateway", "Gateway") }}
+{%- if network.driver == 'bridge' %}
+
+Options=com.docker.network.bridge.name={{ key }}
+{%- endif %}
+{{- quadlet.mapping_attribute(network, "driver_opts", "Options") }}
+{{- quadlet.mapping_attribute(network, "labels", "Label", mustQuote=True) }}
+{{- quadlet.simple_attribute(network, "network_name", "NetworkName") }}
+
+[Install]
+WantedBy=multi-user.target default.target
+

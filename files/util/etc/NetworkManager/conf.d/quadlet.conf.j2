@@ -1,0 +1,15 @@
+
+#
+# Disable the specified podman network interfaces
+#
+
+[keyfile]
+unmanaged-devices+=
+{%- for key, network in (util_podman_quadlet_networks|default({})).items() -%}
+{%- if loop.first -%}
+interface-name:{{ key }}
+{%- else -%}
+,interface-name:{{ key }}
+{%- endif -%}
+{%- endfor %}
+

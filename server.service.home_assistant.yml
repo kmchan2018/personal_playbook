@@ -29,16 +29,40 @@
             group: "root"
             mode: "0750"
 
-        - name: "Setup Home Assistant Service: Install Podman Quadlet Files"
-          ansible.builtin.template:
-            dest: "{{ item }}"
-            src: "{{ playbook_dir }}/files/server/{{ item }}.j2"
-            owner: "root"
-            group: "root"
-            mode: "0644"
-          loop:
-            - "/etc/containers/systemd/home-assistant.container"
-            - "/etc/containers/systemd/home-assistant.network"
+        - name: "Setup Home Assistant Service: Setup Podman Quadlets"
+          ansible.builtin.import_tasks:
+            file: "{{ playbook_dir }}/util.quadlet.yml"
+          vars:
+            util_task_prefix: "Setup Home Assistant Service"
+            util_file_basename: "home-assistant"
+            util_podman_quadlet_containers:
+              home-assistant:
+                title: "Home Assistant"
+                requires: [ "mosquitto.service", "zigbee2mqtt.service" ]
+                container:
+                  image: "ghcr.io/home-assistant/home-assistant:stable"
+                  environment:
+                    TZ: "{{ service_home_assistant_timezone }}"
+                  volumes: "/etc/home_assistant:/config:rw,nodev,noexec,nosuid,z"
+                  networks: [ "home-assistant.network", "caddy.network", "mosquitto.network" ]
+                  timezone: "{{ service_home_assistant_timezone }}"
+                  labels:
+                    - "caddy={{ service_home_assistant_domain|mandatory }}"
+                    - "caddy.reverse_proxy={{ '{{ upstreams 8123 }}' }}"
+                    - "caddy.log.output=file /log/home_assistant.log"
+                    - "caddy.log.output.roll_uncompress"
+                    - "caddy.log.output.roll_size=50MiB"
+                    - "caddy.log.output.roll_keep=10"
+                    - "caddy.log.output.roll_keep_for=168h"
+                  auto_update: "local"
+            util_podman_quadlet_networks:
+              home-assistant:
+                title: "Home Assistant"
+                network:
+                  driver: "macvlan"
+                  driver_opts: "parent={{ service_home_assistant_interface|mandatory }}"
+                  ipam:
+                    driver: "dhcp"
 
         - name: "Setup Home Assistant Service: Enable DHCP Proxy for Home Assistant Network"
           ansible.builtin.systemd_service:

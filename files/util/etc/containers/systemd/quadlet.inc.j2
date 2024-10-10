@@ -1,0 +1,156 @@
+
+
+
+{% macro _attribute(name, value, neverQuote=True, mustQuote=False) %}
+{% if value is boolean %}
+{{ name }}={{ 'true' if value else 'false' }}
+{%- elif value is string and neverQuote is false and (' ' in value or mustQuote is true) %}
+{{ name }}="{{ value }}"
+{%- else %}
+{{ name }}={{ value }}
+{%- endif %}
+{% endmacro %}
+
+
+
+{% macro _podman_argument(name, value) %}
+{%- if value is boolean %}
+PodmanArgs=--{{ name }} {{ 'true' if value else 'false' }}
+{%- elif value is string %}
+PodmanArgs=--{{ name }} {{ value|ansible.builtin.quote }}
+{%- else %}
+PodmanArgs=--{{ name }} {{ value }}
+{%- endif %}
+{% endmacro -%}
+
+
+
+{% macro boolean_attribute(input, key, name, required=False) %}
+{% if input[key] is not defined %}
+{% if required is true %}
+{{ undefined|mandatory(msg="missing required service attribute " ~ key) }}
+{% endif %}
+{% elif input[key] is not boolean %}
+{{ undefined|mandatory(msg="non-boolean not supported for service attribute " ~ key) }}
+{% else %}
+
+{{ name }}={{ 'true' if input[key] else 'false' }}
+{%- endif %}
+{% endmacro %}
+
+
+
+{% macro simple_attribute(input, key, name, required=False) %}
+{% if input[key] is not defined %}
+{% if required is true %}
+{{ undefined|mandatory(msg="missing required service attribute " ~ key) }}
+{% endif %}
+{% elif input[key] is sequence and input[key] is not string %}
+{{ undefined|mandatory(msg="list not supported for service attribute " ~ key) }}
+{% elif input[key] is mapping %}
+{{ undefined|mandatory(msg="dict not supported for service attribute " ~ key) }}
+{% else %}
+
+{{ _attribute(name, input[key], neverQuote=False, mustQuote=False) }}
+{%- endif %}
+{% endmacro %}
+
+
+
+{% macro command_attribute(input, key, name, required=False) %}
+{% if input[key] is not defined %}
+{% if required is true %}
+{{ undefined|mandatory(msg="missing required service attribute " ~ key) }}
+{% endif %}
+{% elif input[key] is mapping %}
+{{ undefined|mandatory(msg="dict not supported for service attribute " ~ key) }}
+{% elif input[key] is sequence and input[key] is not string %}
+{{ undefined|mandatory(msg="list not supported for service attribute " ~ key) }}
+{% else %}
+
+{{ _attribute(name, input[key], neverQuote=True, mustQuote=False) }}
+{%- endif %}
+{% endmacro %}
+
+
+
+{% macro repeatable_attribute(input, key, name, required=False, mustQuote=False) %}
+{% if input[key] is not defined %}
+{% if required is true %}
+{{ undefined|mandatory(msg="missing required service attribute " ~ key) }}
+{% endif %}
+{% elif input[key] is mapping %}
+{{ undefined|mandatory(msg="dict not supported for service attribute " ~ key) }}
+{% elif input[key] is sequence and input[key] is not string %}
+{% for entry in input[key] %}
+
+{{ _attribute(name, entry, neverQuote=False, mustQuote=mustQuote) }}
+{%- endfor %}
+{% else %}
+
+{{ _attribute(name, input[key], neverQuote=False, mustQuote=mustQuote) }}
+{%- endif %}
+{% endmacro %}
+
+
+
+{% macro mapping_attribute(input, key, name, required=False, mustQuote=False) %}
+{% if input[key] is not defined %}
+{% if required is true %}
+{{ undefined|mandatory(msg="missing required service attribute " ~ key) }}
+{% endif %}
+{% elif input[key] is mapping %}
+{% for k, v in input[key].items() %}
+
+{{ _attribute(name, k ~ "=" ~ v, neverQuote=False, mustQuote=mustQuote) }}
+{%- endfor %}
+{% elif input[key] is sequence and input[key] is not string %}
+{% for entry in input[key] %}
+
+{{ _attribute(name, entry, neverQuote=False, mustQuote=mustQuote) }}
+{%- endfor %}
+{% else %}
+
+{{ _attribute(name, input[key], neverQuote=False, mustQuote=mustQuote) }}
+{%- endif %}
+{% endmacro %}
+
+
+
+{% macro simple_podman_argument(input, key, name, required=False) %}
+{% if input[key] is not defined %}
+{% if required is true %}
+{{ undefined|mandatory(msg="missing required service attribute " ~ key) }}
+{% endif %}
+{% elif input[key] is sequence and input[key] is not string %}
+{{ undefined|mandatory(msg="list not supported for service attribute " ~ key) }}
+{% elif input[key] is mapping %}
+{{ undefined|mandatory(msg="dict not supported for service attribute " ~ key) }}
+{% else %}
+
+{{ _podman_argument(name, input[key]) }}
+{%- endif %}
+{% endmacro %}
+
+
+
+{% macro repeatable_podman_argument(input, key, name, required=False) %}
+{% if input[key] is not defined %}
+{% if required is true %}
+{{ undefined|mandatory(msg="missing required service attribute " ~ key) }}
+{% endif %}
+{% elif input[key] is mapping %}
+{{ undefined|mandatory(msg="dict not supported for service attribute " ~ key) }}
+{% elif input[key] is sequence and input[key] is not string %}
+{% for entry in input[key] %}
+
+{{ _podman_argument(name, entry) }}
+{%- endfor %}
+{% else %}
+
+{{ _podman_argument(name, input[key]) }}
+{%- endif %}
+{% endmacro %}
+
+
+

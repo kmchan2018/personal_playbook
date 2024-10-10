@@ -12,7 +12,6 @@
     service_postgresql_enabled: true
     service_postgresql_version: 16
     service_postgresql_timezone: "Asia/Hong_Kong"
-
     service_postgresql_options:
       max_connections: "200"
       shared_buffers: "2048MB"
@@ -30,10 +29,6 @@
         - name: "Setup PostgreSQL Service: Load Secrets"
           ansible.builtin.include_vars:
             file: "secrets/service.postgresql.vault"
-
-        - name: "Setup PostgreSQL Service: Determine Podman Version"
-          ansible.builtin.package_facts:
-            manager: "rpm"
 
         - name: "Setup PostgreSQL Service: Create Service Group"
           ansible.builtin.group:
@@ -79,43 +74,58 @@
             group: "root"
             mode: "0600"
 
-        - name: "Setup PostgreSQL Service: Install Podman Quadlet Files"
-          ansible.builtin.template:
-            dest: "{{ item }}"
-            src: "{{ playbook_dir }}/files/server/{{ item }}.j2"
-            owner: "root"
-            group: "root"
-            mode: "0644"
-          loop:
-            - "/etc/containers/systemd/postgresql.container"
-            - "/etc/containers/systemd/postgresql.network"
-
-        - name: "Setup PostgreSQL Service: Install Firewalld Configuration File"
-          ansible.builtin.template:
-            dest: "/etc/firewalld/zones/postgresql.xml"
-            src: "{{ playbook_dir }}/files/server/etc/firewalld/zones/postgresql.xml.j2"
-            owner: "root"
-            group: "root"
-            mode: "0644"
-
-        - name: "Setup PostgreSQL Service: Update Avahi Configuration File"
-          ansible.builtin.lineinfile:
-            path: "/etc/avahi/avahi-daemon.conf"
-            create: false
-            state: "present"
-            regexp: "{{ item.regexp }}"
-            line: "{{ item.line }}"
-            backrefs: "{{ item.backrefs }}"
-            insertafter: '^\[server\]\s*$'
-          loop:
-            - regexp: '^[#%].*deny-interfaces\s*=.*$'
-              line: 'deny-interfaces=postgresql'
-              backrefs: true
-            - regexp: '^\s*deny-interfaces\s*=\s*$'
-              line: 'deny-interfaces=postgresql'
-              backrefs: true
-            - regexp: '^\s*deny-interfaces\s*=\s*((?!(\s*[A-Za-z0-9\-\_]+\s*,)*\s*postgresql\s*(,\s*[A-Za-z0-9\-\_]+\s*)*).*)\s*$'
-              line: 'deny-interfaces=\1, postgresql'
-              backrefs: true
+        - name: "Setup PostgreSQL Service: Setup Podman Quadlets"
+          ansible.builtin.import_tasks:
+            file: "{{ playbook_dir }}/util.quadlet.yml"
+          vars:
+            util_task_prefix: "Setup PostgreSQL Service"
+            util_file_basename: "postgresql"
+            util_podman_quadlet_containers:
+              postgresql:
+                title: "PostgreSQL"
+                container:
+                  image: "docker.io/library/postgres:{{ service_postgresql_version|mandatory }}"
+                  environment:
+                    TZ: "{{ service_postgresql_timezone }}"
+                    PGDATA: "/var/lib/postgresql/{{ service_postgresql_version }}"
+                    POSTGRES_USER: "postgres"
+                    POSTGRES_PASSWORD_FILE: "/var/lib/postgresql/password"
+                    POSTGRES_INITDB_ARGS: "-E UTF8 --locale en_US.UTF-8 -c timezone={{ service_postgresql_timezone }} -c log_destination=stderr -c log_timezone={{ service_postgresql_timezone }}{% for name, value in (service_postgresql_options|default({})).items() %} -c {{ name }}={{ value }}{% endfor %}"
+                  user: 999
+                  group: 999
+                  uidmap: [ "0:65534:1", "999:{{ service_postgresql_user.uid}}:1" ]
+                  gidmap: [ "0:65534:1", "999:{{ service_postgresql_group.gid}}:1" ]
+                  volumes: "/var/lib/pgsql:/var/lib/postgresql:rw,nodev,noexec,nosuid,z"
+                  networks: [ "podman", "postgresql.network" ]
+                  ports: "127.0.0.1:5432:5432"
+                  timezone: "{{ service_postgresql_timezone }}"
+                  shm_size: |-
+                    {%- if service_postgresql_options.shared_buffers is defined -%}
+                      {%- if service_postgresql_options.shared_buffers is integer -%}
+                        {{ service_postgresql_options.shared_buffers * 8192 + 268435456 }}
+                      {%- elif service_postgresql_options.shared_buffers is string -%}
+                        {%- if service_postgresql_options.shared_buffers.upper().endswith('TB') -%}
+                          {{ (service_postgresql_options.shared_buffers[0:-2])|int * 2 ** 40 + 536870912 }}
+                        {%- elif service_postgresql_options.shared_buffers.upper().endswith('GB') -%}
+                          {{ (service_postgresql_options.shared_buffers[0:-2])|int * 2 ** 30 + 536870912 }}
+                        {%- elif service_postgresql_options.shared_buffers.upper().endswith('MB') -%}
+                          {{ (service_postgresql_options.shared_buffers[0:-2])|int * 2 ** 20 + 536870912 }}
+                        {%- elif service_postgresql_options.shared_buffers.upper().endswith('KB') -%}
+                          {{ (service_postgresql_options.shared_buffers[0:-2])|int * 2 ** 10 + 536870912 }}
+                        {%- elif service_postgresql_options.shared_buffers.upper().endswith('B') -%}
+                          {{ (service_postgresql_options.shared_buffers[0:-1])|int + 536870912 }}
+                        {%- endif -%}
+                      {%- endif -%}
+                    {%- else -%}
+                      671088640
+                    {%- endif -%}
+                  auto_update: "local"
+            util_podman_quadlet_networks:
+              postgresql:
+                title: "PostgreSQL"
+                network:
+                  driver: "bridge"
+                  internal: true
+                  driver_opts: "isolate=strict"
 
 

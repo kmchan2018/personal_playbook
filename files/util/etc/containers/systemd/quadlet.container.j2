@@ -1,0 +1,125 @@
+
+{%- import 'files/util/etc/containers/systemd/quadlet.inc.j2' as quadlet -%}
+
+{%- set key = item -%}
+{%- set spec = util_podman_quadlet_containers[item] -%}
+{%- set container = spec.container|mandatory %}
+
+[Unit]
+Description=Podman Quadlet for {{ spec.title|mandatory }} Container
+{{- quadlet.repeatable_attribute(spec, "wants", "Wants") }}
+{{- quadlet.repeatable_attribute(spec, "requires", "Requires") }}
+{{- quadlet.repeatable_attribute(spec, "before", "Before") }}
+After=network-online.target
+{{- quadlet.repeatable_attribute(spec, "after", "After") }}
+
+[Service]
+{{- quadlet.simple_attribute(spec, "type", "Type") }}
+{{- quadlet.boolean_attribute(spec, "remain_after_exit", "RemainAfterExit") }}
+TimeoutStartSec=900
+
+[Container]
+{{- quadlet.simple_attribute(container, "image", "Image", True) }}
+{{- quadlet.command_attribute(container, "command", "Exec") }}
+{{- quadlet.simple_attribute(container, "entrypoint", "Entrypoint") }}
+{{- quadlet.simple_attribute(container, "working_dir", "WorkingDir") }}
+
+{{- quadlet.mapping_attribute(container, "environment", "Environment", mustQuote=True) }}
+
+{{- quadlet.simple_attribute(container, "user", "User") }}
+{{- quadlet.simple_attribute(container, "group", "Group") }}
+
+{%- if ansible_facts.packages.podman is defined and ansible_facts.packages.podman[0].version is ansible.builtin.version('5.1.0', '>=') %}
+{{- quadlet.repeatable_attribute(container, "uidmap", "UIDMap") }}
+{{- quadlet.repeatable_attribute(container, "gidmap", "GIDMap") }}
+{{- quadlet.repeatable_attribute(container, "group_add", "GroupAdd") }}
+{%- elif ansible_facts.packages.podman is defined and ansible_facts.packages.podman[0].version is ansible.builtin.version('4.8.0', '>=') %}
+{{- quadlet.repeatable_attribute(container, "uidmap", "UIDMap") }}
+{{- quadlet.repeatable_attribute(container, "gidmap", "GIDMap") }}
+{{- quadlet.repeatable_podman_argument(container, "group_add", "group-add") }}
+{%- else %}
+{{- quadlet.repeatable_podman_argument(container, "uidmap", "uidmap") }}
+{{- quadlet.repeatable_podman_argument(container, "gidmap", "gidmap") }}
+{{- quadlet.repeatable_podman_argument(container, "group_add", "group-add") }}
+{%- endif %}
+
+{{- quadlet.repeatable_attribute(container, "volumes", "Volume") }}
+{{- quadlet.repeatable_attribute(container, "tmpfs", "Tmpfs") }}
+
+{{- quadlet.repeatable_attribute(container, "devices", "AddDevice") }}
+
+{%- if container.network_mode is defined and container.network_mode == "none" %}
+
+Network=none
+{%- elif container.network_mode is defined and container.network_mode == "host" %}
+
+Network=host
+{%- else %}
+{{- quadlet.repeatable_attribute(container, "networks", "Network") }}
+{%- endif %}
+{{- quadlet.simple_attribute(container, "ip", "IP") }}
+{{- quadlet.simple_attribute(container, "ip6", "IP6") }}
+{{- quadlet.repeatable_attribute(container, "dns", "DNS") }}
+{{- quadlet.repeatable_attribute(container, "dns_opt", "DNSOption") }}
+{{- quadlet.repeatable_attribute(container, "dns_search", "DNSSearch") }}
+{{- quadlet.repeatable_attribute(container, "ports", "PublishPort") }}
+
+{{- quadlet.repeatable_attribute(container, "cap_add", "AddCapability") }}
+{{- quadlet.repeatable_attribute(container, "cap_drop", "DropCapability") }}
+
+{%- set security_opts1 = container.security_opts|default([]) -%}
+{%- set security_opts2 = [ security_opts1 ] if security_opts1 is string else security_opts1 -%}
+{%- set no_new_privileges = False -%}
+
+{%- for opt in security_opts2 if opt is string -%}
+{%- if opt == "label=disable" %}
+
+SecurityLabelDisable=true
+{%- elif opt == "label=nested" %}
+
+SecurityLabelNested=true
+{%- elif opt.startswith("label=filetype:") %}
+
+SecurityLabelFileType={{ opt.removeprefix("label=filetype:") }}
+{%- elif opt.startswith("label=level:") %}
+
+SecurityLabelLevel={{ opt.removeprefix("label=level:") }}
+{%- elif opt.startswith("label=type:") %}
+
+SecurityLabelType={{ opt.removeprefix("label=type:") }}
+{%- elif opt.startswith("seccomp=") and opt != "seccomp=builtin" %}
+
+SeccompProfile={{ opt.removeprefix("seccomp=") }}
+{%- elif opt.startswith("no-new-privileges=") %}
+
+NoNewPrivileges={{ opt.removeprefix("no-new-privileges=") }}
+{%- set no_new_privileges = True %}
+{%- endif %}
+{%- endfor -%}
+
+{%- if no_new_privileges is false %}
+{%- if container["no_new_privileges"] is defined and container["no_new_privileges"] is false %}
+
+NoNewPrivileges=false
+{%- else %}
+
+NoNewPrivileges=true
+{%- endif %}
+{%- endif %}
+
+{{- quadlet.boolean_attribute(container, "init", "RunInit") }}
+{{- quadlet.boolean_attribute(container, "read_only", "ReadOnly") }}
+{{- quadlet.simple_attribute(container, "timezone", "Timezone") }}
+{{- quadlet.simple_attribute(container, "shm_size", "ShmSize") }}
+{{- quadlet.mapping_attribute(container, "sysctls", "Sysctl") }}
+
+{{- quadlet.mapping_attribute(container, "labels", "Label", mustQuote=True) }}
+{{- quadlet.mapping_attribute(container, "annotations", "Annotation", mustQuote=True) }}
+
+{{- quadlet.simple_attribute(container, "container_name", "ContainerName") }}
+{{- quadlet.simple_attribute(container, "pull_policy", "Pull") }}
+{{- quadlet.simple_attribute(container, "auto_update", "AutoUpdate") }}
+
+[Install]
+WantedBy=multi-user.target default.target
+
