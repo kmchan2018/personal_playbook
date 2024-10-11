@@ -188,6 +188,7 @@
             util_podman_quadlet_containers:
               nextcloud:
                 title: "Nextcloud"
+                requires: [ "postgresql.service", "nextcloud-redis.service" ]
                 container:
                   image: "docker.io/library/nextcloud:{{ service_nextcloud_version|mandatory }}-fpm"
                   environment:
