@@ -86,6 +86,7 @@
             util_podman_quadlet_containers:
               lldap:
                 title: "LLDAP"
+                requires: [ "postgresql.service" ]
                 container:
                   image: "docker.io/lldap/lldap:latest-alpine-rootless"
                   environment:
