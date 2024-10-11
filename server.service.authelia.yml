@@ -169,6 +169,7 @@
             util_podman_quadlet_containers:
               authelia:
                 title: "Authelia"
+                requires: [ "lldap.service", "postgresql.service" ]
                 container:
                   image: "docker.io/authelia/authelia:latest"
                   command: "authelia --config=/config/configuration.yml --config=/config/secrets.yml --config=/config/oidc_clients.yml"
