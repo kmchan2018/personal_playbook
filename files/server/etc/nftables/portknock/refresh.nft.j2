@@ -1,0 +1,65 @@
+{%- if system_portknock_enabled|default(false) %}
+{%- set sequence = system_portknock_sequence|mandatory %}
+{%- set services = system_portknock_services|mandatory %}
+{%- set timeout = system_portknock_timeout|default(7200) %}
+{%- set locations = system_portknock_whitelist.locations|default([]) %}
+{%- set hostnames = system_portknock_whitelist.hostnames|default([]) %}
+{%- set toplevel = namespace(ipv4=false, ipv6=false) %}
+
+{%- if sequence|length > 0 and services|length > 0 %}
+
+
+flush set inet portknock whitelist_ipv4
+flush set inet portknock whitelist_ipv6
+{%- for hostname in hostnames %}
+{%- if hostname.type == 'ipv4' or hostname.type == 'all' %}
+{%- if toplevel.ipv4 is not true %}
+{%- set toplevel.ipv4 = true %}
+
+
+add element inet portknock whitelist_ipv4 {
+	{{ hostname.name }},
+{% else %}
+	{{ hostname.name }},
+{% endif %}
+{%- endif %}
+{% if loop.last is true and toplevel.ipv4 is true %}
+}
+{% endif %}
+{%- endfor %}
+
+
+{%- for hostname in hostnames %}
+{%- if hostname.type == 'ipv6' or hostname.type == 'all' %}
+{%- if toplevel.ipv6 is not true %}
+{%- set toplevel.ipv6 = true %}
+
+
+add element inet portknock whitelist_ipv6 {
+	{{ hostname.name }},
+{% else %}
+	{{ hostname.name }},
+{% endif %}
+{%- endif %}
+{% if loop.last is true and toplevel.ipv6 is true %}
+}
+{% endif %}
+{%- endfor %}
+
+
+{%- for location in locations %}
+{%- if loop.first is true %}
+
+
+{% endif %}
+include "whitelist-{{ location }}-ipv4.nft"
+{% endfor %}
+{% for location in locations %}
+include "whitelist-{{ location }}-ipv6.nft"
+{% endfor %}
+
+
+{%- endif %}
+{%- endif %}
+
+

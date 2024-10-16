@@ -1,0 +1,13 @@
+
+[Unit]
+Description=Refresh Whitelist in Port Knokcing Setup
+Requires=portknock.service
+After=portknock.service
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+
