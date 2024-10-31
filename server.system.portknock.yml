@@ -10,7 +10,6 @@
 
     system_portknock_services:
       - { port: 22, protocol: 'tcp' }
-      - { port: 80, protocol: 'tcp' }
       - { port: 443, protocol: 'all' }
 
     system_portknock_timeout: 3600
