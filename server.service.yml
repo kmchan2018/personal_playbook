@@ -5,6 +5,7 @@
 - import_playbook: "server.service.ddclient.yml"
 - import_playbook: "server.service.esphome.yml"
 - import_playbook: "server.service.home_assistant.yml"
+- import_playbook: "server.service.it_tools.yml"
 - import_playbook: "server.service.lldap.yml"
 - import_playbook: "server.service.mosquitto.yml"
 - import_playbook: "server.service.nextcloud.yml"

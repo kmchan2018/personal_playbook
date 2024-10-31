@@ -1,0 +1,89 @@
+
+
+- import_playbook: "server.software.podman.yml"
+
+
+- hosts: "server"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    service_it_tools_enabled: true
+    service_it_tools_timezone: "Asia/Hong_Kong"
+    service_it_tools_hostname: "it-tools.kmchan3.space"
+
+  tasks:
+
+    - name: "Setup IT-Tools Service"
+      when: "service_it_tools_enabled|default(false)"
+      block:
+
+        - name: "Setup IT-Tools Service: Create Service Group"
+          ansible.builtin.group:
+            name: "it_tools"
+            state: "present"
+            system: true
+          register: "service_it_tools_group"
+
+        - name: "Setup IT-Tools Service: Create Service Account"
+          ansible.builtin.user:
+            name: "it_tools"
+            state: "present"
+            group: "it_tools"
+            password: "!"
+            system: true
+            home: "/"
+            shell: "/sbin/nologin"
+            comment: "IT-Tools"
+            create_home: false
+          register: "service_it_tools_user"
+
+        - name: "Setup IT-Tools Service: Create Directories"
+          ansible.builtin.file:
+            dest: "{{ item }}"
+            state: "directory"
+            owner: "it_tools"
+            group: "it_tools"
+            mode: "0755"
+          loop:
+            - "/var/lib/it_tools"
+            - "/var/lib/it_tools/nginx"
+            - "/var/lib/it_tools/nginx/cache"
+            - "/var/lib/it_tools/nginx/run"
+
+        - name: "Setup IT-Tools Service: Setup Podman Quadlets"
+          ansible.builtin.import_tasks:
+            file: "{{ playbook_dir }}/util.quadlet.yml"
+          vars:
+            util_task_prefix: "Setup IT-Tools Service"
+            util_file_basename: "it_tools"
+            util_podman_quadlet_containers:
+              it_tools:
+                title: "IT-Tools"
+                container:
+                  image: "ghcr.io/corentinth/it-tools:latest"
+                  environment:
+                    TZ: "{{ service_it_tools_timezone }}"
+                  user: "{{ service_it_tools_user.uid }}"
+                  group: "{{ service_it_tools_group.gid }}"
+                  uidmap: [ "0:65534:1", "{{ service_it_tools_user.uid }}:{{ service_it_tools_user.uid }}:1" ]
+                  gidmap: [ "0:65534:1", "{{ service_it_tools_group.gid }}:{{ service_it_tools_group.gid }}:1" ]
+                  volumes: [ "/var/lib/it_tools/nginx/cache:/var/cache/nginx:rw,nodev,noexec,nosuid,z", "/var/lib/it_tools/nginx/run:/var/run:rw,nodev,noexec,nosuid,z" ]
+                  networks: [ "caddy.network" ]
+                  cap_add: "CAP_NET_BIND_SERVICE"
+                  timezone: "{{ service_it_tools_timezone }}"
+                  labels:
+                    - "caddy={{ service_it_tools_hostname }}"
+                    - "caddy.forward_auth=systemd-authelia:9091"
+                    - "caddy.forward_auth.uri=/api/authz/forward-auth"
+                    - "caddy.forward_auth.copy_headers=Remote-User Remote-Groups Remote-Email Remote-Name"
+                    - "caddy.reverse_proxy={{ '{{ upstreams 80 }}' }}"
+                    - "caddy.log.output=file /log/it_tools.log"
+                    - "caddy.log.output.roll_uncompress"
+                    - "caddy.log.output.roll_size=50MiB"
+                    - "caddy.log.output.roll_keep=10"
+                    - "caddy.log.output.roll_keep_for=168h"
+                  auto_update: "local"
+
+
