@@ -1,9 +1,7 @@
 
 
-- import_playbook: "desktop.service.httpd.yml"
 - import_playbook: "desktop.service.libvirt.yml"
 - import_playbook: "desktop.service.mosquitto.yml"
-- import_playbook: "desktop.service.php_fpm.yml"
 - import_playbook: "desktop.service.windows.yml"
 
 
