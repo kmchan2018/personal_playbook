@@ -27,9 +27,18 @@
 
   tasks:
 
+    - name: "Configure Video Cards: Read Package List"
+      ansible.builtin.package_facts:
+        manager: "rpm"
+
     - name: "Configure Video Cards: Install Mesa VAAPI Drivers from RPM Fusion"
       ansible.builtin.shell:
-        cmd: "dnf swap mesa-va-drivers mesa-va-drivers-freeworld"
+        cmd: "dnf swap -y --allowerasing mesa-va-drivers mesa-va-drivers-freeworld"
+
+    - name: "Configure Video Cards: Install Mesa VAAPI Drivers from RPM Fusioni (i686)"
+      ansible.builtin.shell:
+        cmd: "dnf swap -y --allowerasing mesa-va-drivers.i686 mesa-va-drivers-freeworld.i686"
+      when: "ansible_facts.packages['mesa-dri-drivers'] is defined and 'i686' in ansible_facts.packages['mesa-dri-drivers']|map(attribute='arch')"
 
     - name: "Configure Video Cards: Install Intel VAAPI Drivers from RPM Fusion"
       ansible.builtin.dnf:
@@ -60,13 +69,8 @@
         group: "{{ item.group|default('root') }}"
         mode: "{{ item.mode|default('0755') }}"
       loop:
-        - { path: "/etc/environment.d" }
-        - { path: "/etc/profile.d" }
+        - { path: "/etc/modprobe.d" }
         - { path: "/etc/udev/rules.d" }
-        - { path: "/etc/X11" }
-        - { path: "/etc/X11/xorg.conf.d" }
-        - { path: "/opt/video" }
-        - { path: "/opt/video/bin" }
 
     - name: "Configuring Video Cards: Install Configuration Files"
       ansible.builtin.template:
@@ -76,13 +80,7 @@
         group: "{{ item.group|default('root') }}"
         mode: "{{ item.mode|default('0644') }}"
       loop:
-        - { path: "/etc/environment.d/10-video.conf" }
         - { path: "/etc/modprobe.d/amdgpu.conf" }
-        - { path: "/etc/profile.d/video.sh" }
         - { path: "/etc/udev/rules.d/99-video.rules" }
-        - { path: "/etc/X11/xorg.conf.d/10-devices.conf" }
-        - { path: "/opt/video/bin/disable-offload", mode: "0755" }
-        - { path: "/opt/video/bin/enable-offload", mode: "0755" }
-        - { path: "/opt/video/bin/prime-run", mode: "0755" }
 
 
