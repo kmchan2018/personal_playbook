@@ -8,6 +8,11 @@
 
     system_filesystem_mounts:
 
+      - device: "UUID=16c9261d-e463-4e61-aa6c-6c1050a0b2fa"
+        mountpoint: "/mnt/download"
+        filesystem: "ext4"
+        options: "nofail,x-systemd.mount-timeout=5"
+
       - device: "{{ networks.backhaul.devices['kmchan-server'] }}:/mnt/data/kmchan1"
         mountpoint: "/mnt/server/kmchan1"
         filesystem: "nfs"

@@ -1,0 +1,37 @@
+
+
+- hosts: "desktop"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    system_luks_devices:
+
+      - device: "UUID=c4cbf6d7-bdf1-409b-8884-41827fd03603"
+        volume: "Bulk"
+        keyfile: "/etc/cryptsetup-keys.d/bulk.key"
+        options: "nofail"
+
+  tasks:
+
+    - name: "Configure LUKS Support: Install Tools from Distribution"
+      ansible.builtin.dnf:
+        name: "cryptsetup"
+        state: "latest"
+
+    - name: "Configure LUKS Support: Update Crypttab for Extra Encrypted Devices"
+      ansible.builtin.blockinfile:
+        dest: "/etc/crypttab"
+        block: |
+          {% for device in system_luks_devices|default([]) %}
+          {{ device.volume }} {{ device.device }} {{ device.keyfile|default('none') }} {{ device.options|default('') }}
+          {% endfor %}
+        prepend_newline: true
+        append_newline : true
+        owner: "root"
+        group: "root"
+        mode: "0600"
+        create: true
+
+
