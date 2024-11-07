@@ -16,27 +16,27 @@
       - device: "{{ networks.backhaul.devices['kmchan-server'] }}:/mnt/data/kmchan1"
         mountpoint: "/mnt/server/kmchan1"
         filesystem: "nfs"
-        options: "_netdev,auto,x-systemd.automount,x-systemd.mount-timeout=5,x-systemd.idle-timeout=3600,nfsvers=4.2,rsize=131072,wsize=131072,noatime,nodiratime"
+        options: "_netdev,auto,x-systemd.automount,x-systemd.mount-timeout=5,x-systemd.idle-timeout=3600,nfsvers=4.2,rsize=1048576,wsize=1048576,noatime,nodiratime"
 
       - device: "{{ networks.backhaul.devices['kmchan-server'] }}:/mnt/data/kmchan2"
         mountpoint: "/mnt/server/kmchan2"
         filesystem: "nfs"
-        options: "_netdev,auto,x-systemd.automount,x-systemd.mount-timeout=5,x-systemd.idle-timeout=3600,nfsvers=4.2,rsize=131072,wsize=131072,noatime,nodiratime"
+        options: "_netdev,auto,x-systemd.automount,x-systemd.mount-timeout=5,x-systemd.idle-timeout=3600,nfsvers=4.2,rsize=1048576,wsize=1048576,noatime,nodiratime"
 
       - device: "{{ networks.backhaul.devices['kmchan-server'] }}:/mnt/data/kmchan3"
         mountpoint: "/mnt/server/kmchan3"
         filesystem: "nfs"
-        options: "_netdev,auto,x-systemd.automount,x-systemd.mount-timeout=5,x-systemd.idle-timeout=3600,nfsvers=4.2,rsize=131072,wsize=131072,noatime,nodiratime"
+        options: "_netdev,auto,x-systemd.automount,x-systemd.mount-timeout=5,x-systemd.idle-timeout=3600,nfsvers=4.2,rsize=1048576,wsize=1048576,noatime,nodiratime"
 
       - device: "{{ networks.backhaul.devices['kmchan-server'] }}:/mnt/data/kmchan4"
         mountpoint: "/mnt/server/kmchan4"
         filesystem: "nfs"
-        options: "_netdev,auto,x-systemd.automount,x-systemd.mount-timeout=5,x-systemd.idle-timeout=3600,nfsvers=4.2,rsize=131072,wsize=131072,noatime,nodiratime"
+        options: "_netdev,auto,x-systemd.automount,x-systemd.mount-timeout=5,x-systemd.idle-timeout=3600,nfsvers=4.2,rsize=1048576,wsize=1048576,noatime,nodiratime"
 
       - device: "{{ networks.backhaul.devices['kmchan-server'] }}:/mnt/ramdrive"
         mountpoint: "/mnt/server/ramdrive"
         filesystem: "nfs"
-        options: "_netdev,auto,x-systemd.automount,x-systemd.mount-timeout=5,x-systemd.idle-timeout=3600,nfsvers=4.2,rsize=131072,wsize=131072,noatime,nodiratime"
+        options: "_netdev,auto,x-systemd.automount,x-systemd.mount-timeout=5,x-systemd.idle-timeout=3600,nfsvers=4.2,rsize=1048576,wsize=1048576,noatime,nodiratime"
 
       - device: "tmpfs"
         mountpoint: "/mnt/ramdrive"
