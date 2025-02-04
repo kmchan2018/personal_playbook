@@ -14,6 +14,7 @@
 - import_playbook: "desktop.system.lvm.yml"
 - import_playbook: "desktop.system.network_manager.yml"
 - import_playbook: "desktop.system.networkd.yml"
+- import_playbook: "desktop.system.podman.yml"
 - import_playbook: "desktop.system.rpmfusion.yml"
 - import_playbook: "desktop.system.sensor.yml"
 - import_playbook: "desktop.system.vfio.yml"

@@ -1,6 +1,6 @@
 
 
-- import_playbook: "server.software.podman.yml"
+- import_playbook: "server.system.podman.yml"
 
 
 - hosts: "server"
