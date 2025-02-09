@@ -1,0 +1,6 @@
+
+
+delete table inet podman-firewall-inet
+delete table bridge podman-firewall-bridge
+
+

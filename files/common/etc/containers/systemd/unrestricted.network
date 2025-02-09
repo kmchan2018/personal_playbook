@@ -1,0 +1,13 @@
+
+[Unit]
+Description=Podman Quadlet for Podman Unrestricted Network
+After=network-online.target
+After=podman-firewall.service
+
+[Network]
+Driver=bridge
+Options=com.docker.network.bridge.name=podman1
+
+[Install]
+WantedBy=multi-user.target default.target
+

@@ -1,0 +1,14 @@
+
+[Unit]
+Description=Podman Quadlet for Podman Resolve Only Network
+After=network-online.target
+After=podman-firewall.service
+
+[Network]
+Driver=bridge
+Options=com.docker.network.bridge.name=podman4
+Options=no_default_route=1
+
+[Install]
+WantedBy=multi-user.target default.target
+

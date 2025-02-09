@@ -1,0 +1,7 @@
+
+{% for key, spec in (util_podman_quadlet_networks|default({})).items() %}
+{% if spec.network.internal|default(false) == true %}
+add element inet podman-firewall-inet internal { "{{ key }}" }
+{% endif %}
+{% endfor %}
+

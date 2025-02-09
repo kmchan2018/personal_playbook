@@ -1,0 +1,137 @@
+
+table inet podman-firewall-inet {
+    #
+    # The set contains interfaces for unrestricted networks.
+    #
+
+    set unrestricted {
+        type ifname
+        elements = { "podman0", "podman1" }
+    }
+
+    #
+    # The set contains interfaces for restricted networks where only incoming
+    # connections from the host are allowed. This is designed for containers
+    # that does not need to connect to the outside network but it needs to
+    # expose a port to the host like "-p 127.0.0.1:1234:5678".
+    #
+
+    set lserver {
+        type ifname
+        elements = { "podman2" }
+    }
+
+    #
+    # The set contains interfaces for restricted networks where only incoming
+    # connections are allowed. This is designed for containers that does not
+    # need to connect to the outside network but it needs to expose a port to
+    # the world like "-p 0.0.0.0:1234:5678".
+    #
+
+    set server {
+        type ifname
+        elements = { "podman3" }
+    }
+
+    #
+    # The set contains interfaces for internal networks where no external
+    # connections are allowed.
+    #
+
+    set internal {
+        type ifname
+        elements = { "podman4" }
+    }
+
+    chain input {
+        type filter hook input priority 0; policy accept;
+
+        #
+        # Allow existing connections to continue.
+        #
+
+        ct state established,related accept
+
+        #
+        # Allow containers to access aardvark-dns service for name
+        # resolution.
+        #
+
+        tcp dport 53 iifname @unrestricted accept
+        tcp dport 53 iifname @internal accept
+        tcp dport 53 iifname @lserver accept
+        tcp dport 53 iifname @server accept
+
+        udp dport 53 iifname @unrestricted accept
+        udp dport 53 iifname @internal accept
+        udp dport 53 iifname @lserver accept
+        udp dport 53 iifname @server accept
+
+        #
+        # Prevent containers from accessing any other service running
+        # on the host.
+        #
+
+        iifname @unrestricted reject
+        iifname @internal reject
+        iifname @lserver reject
+        iifname @server reject
+    }
+
+    chain forward {
+        type filter hook forward priority 0; policy accept;
+
+        #
+        # Allow existing connections to continue.
+        #
+
+        ct state established,related accept
+
+        #
+        # Prevent containers from using external DNS service so all
+        # name resolutions must go through aardvark-dns service.
+        #
+
+        tcp dport 53 iifname @unrestricted reject with icmp type host-unreachable
+        tcp dport 53 iifname @internal reject with icmp type host-unreachable
+        tcp dport 53 iifname @lserver reject with icmp type host-unreachable
+        tcp dport 53 iifname @server reject with icmp type host-unreachable
+
+        udp dport 53 iifname @unrestricted reject with icmp type host-unreachable
+        udp dport 53 iifname @internal reject with icmp type host-unreachable
+        udp dport 53 iifname @lserver reject with icmp type host-unreachable
+        udp dport 53 iifname @server reject with icmp type host-unreachable
+
+        #
+        # Block outgoing traffic from particular networks
+        #
+
+        iifname @internal reject with icmp type host-unreachable
+        iifname @lserver reject with icmp type host-unreachable
+        iifname @server reject with icmp type host-unreachable
+
+        #
+        # Block incoming traffic to particular networks
+        #
+
+        oifname @internal reject with icmp type host-unreachable
+        oifname @lserver iifname != "lo" reject with icmp type host-unreachable
+    }
+}
+
+table bridge podman-firewall-bridge {
+    chain forward {
+        type filter hook forward priority 0; policy accept;
+
+	#
+	# Prevents communications between bridge ports. Since containers are
+	# connected to the bridge via ports, it means that containers cannot
+	# communicate with one another. On the other hand, host traffic are
+	# handled elsewhere and therefore not affected.
+	#
+
+	ibrname { "podman1", "podman2", "podman3", "podman4" } drop
+	obrname { "podman1", "podman2", "podman3", "podman4" } drop
+    }
+}
+

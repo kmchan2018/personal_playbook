@@ -25,6 +25,16 @@
     mode: "0644"
   loop: "{{ util_podman_quadlet_containers|default({})|dict2items|map(attribute='key') }}"
 
+- name: "{{ util_task_prefix }}: Insert Podman Network Firewall Rules"
+  ansible.builtin.template:
+    dest: "/etc/nftables/podman/includes/{{ util_file_basename }}.nft"
+    src: "{{ playbook_dir }}/files/util/etc/nftables/podman/includes/quadlet.nft.j2"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+  when:
+    - "util_podman_quadlet_networks|default({})|dict2items|map(attribute='value')|map(attribute='network')|map(attribute='internal',default=False)|reject('false')|length > 0"
+
 #
 # Normally, network manager will try to mange all interfaces it can find, including
 # those created by Podman. To prevent this from happening, a new network manager
@@ -57,25 +67,25 @@
 # Note that if a container is on multiple networks and at least one of them is not
 # internal, DNS resolution will work properly using the non-internal network.
 #
-# To fix the issue, a new firewalld zone is created and the podman internal network
-# will be assigned to the zone.
+# To fix the issue, the podman internal network will be assigned to a custom
+# firewalld zone.
 #
 # Reference:
 # https://github.com/containers/netavark/issues/1055
 #
 
-- name: "{{ util_task_prefix }}: Setup Custom Firewalld Zone for Internal Podman Networks"
-  ansible.builtin.template:
-    dest: "/etc/firewalld/zones/{{ util_file_basename }}.xml"
-    src: "{{ playbook_dir }}/files/util/etc/firewalld/zones/quadlet.xml.j2"
-    owner: "root"
-    group: "root"
-    mode: "0644"
+- name: "{{ util_task_prefix }}: Assign Internal Podman Networks to Custom Firewalld Zone"
+  ansible.posix.firewalld:
+    zone: "podman"
+    interface: "{{ item }}"
+    state: "enabled"
+    permanent: true
+  loop: "{{ util_podman_quadlet_networks|default({})|dict2items|map(attribute='key') }}"
   when:
     - "ansible_facts.packages['firewalld'] is defined"
     - "ansible_facts.services['firewalld.service'] is defined"
     - "ansible_facts.services['firewalld.service'].status == 'enabled'"
-    - "util_podman_quadlet_networks|default({})|dict2items|map(attribute='value')|map(attribute='network')|map(attribute='internal',default=False)|reject('false')|length > 0"
+    - "util_podman_quadlet_networks[item].network.internal == true"
 
 #
 # Depending on its configuration, Avahi daemon may attempt to forward mDNS messages

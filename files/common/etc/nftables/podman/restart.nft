@@ -1,0 +1,9 @@
+
+
+delete table inet podman-firewall-inet
+delete table bridge podman-firewall-bridge
+
+include "/etc/nftables/podman/definition.nft"
+include "/etc/nftables/podman/includes/*.nft"
+
+

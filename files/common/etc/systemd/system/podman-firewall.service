@@ -1,0 +1,20 @@
+
+[Unit]
+Description=Podman Firewall Setup
+Conflicts=nftables.service
+After=firewalld.service
+Wants=network-pre.target
+Before=network-pre.target
+
+[Service]
+Type=oneshot
+ProtectSystem=full
+ProtectHome=true
+ExecReload=/sbin/nft -I /etc/nftables/podman -f /etc/nftables/podman/restart.nft
+ExecStart=/sbin/nft -I /etc/nftables/podman -f /etc/nftables/podman/start.nft
+ExecStop=/sbin/nft -I /etc/nftables/podman -f /etc/nftables/podman/stop.nft
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+
