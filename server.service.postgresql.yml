@@ -96,7 +96,7 @@
                   uidmap: [ "0:65534:1", "999:{{ service_postgresql_user.uid}}:1" ]
                   gidmap: [ "0:65534:1", "999:{{ service_postgresql_group.gid}}:1" ]
                   volumes: "/var/lib/pgsql:/var/lib/postgresql:rw,nodev,noexec,nosuid,z"
-                  networks: [ "podman", "postgresql.network" ]
+                  networks: [ "podman", "postgresql.network:alias=postgresql" ]
                   ports: "127.0.0.1:5432:5432"
                   timezone: "{{ service_postgresql_timezone }}"
                   shm_size: |-

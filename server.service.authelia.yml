@@ -59,7 +59,7 @@
             default_redirection_url: https://www.kmchan3.space
       storage:
         postgres:
-          address: "tcp://systemd-postgresql:5432"
+          address: "tcp://postgresql:5432"
           database: "authelia"
           username: "authelia"
       notifier:

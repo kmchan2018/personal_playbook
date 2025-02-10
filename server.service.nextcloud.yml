@@ -16,7 +16,7 @@
     service_nextcloud_environments:
       apache_disable_rewrite_ip: 1
       trusted_proxies: "10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
-      postgres_host: "systemd-postgresql"
+      postgres_host: "postgresql"
       postgres_db: "nextcloud"
       postgres_user: "nextcloud"
       redis_host: "systemd-nextcloud-redis"
@@ -195,7 +195,7 @@
                     - "TZ={{ service_nextcloud_timezone }}"
                     - "NEXTCLOUD_DATA_DIR=/data"
                     - "TRUSTED_PROXIES=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
-                    - "POSTGRES_HOST=systemd-postgresql"
+                    - "POSTGRES_HOST=postgresql"
                     - "POSTGRES_DB=nextcloud"
                     - "POSTGRES_USER=nextcloud"
                     - "POSTGRES_PASSWORD_FILE=/config/secrets/postgres_password"
