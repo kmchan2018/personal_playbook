@@ -18,7 +18,7 @@
         password_reset:
           disable: true
         ldap:
-          address: ldap://systemd-lldap:3890
+          address: ldap://lldap:3890
           implementation: lldap
           start_tls: false
           base_dn: dc=kmchan3,dc=space

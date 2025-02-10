@@ -96,7 +96,7 @@
                   uidmap: [ "0:65534:1", "{{ service_lldap_user.uid }}:{{ service_lldap_user.uid}}:1" ]
                   gidmap: [ "0:65534:1", "{{ service_lldap_group.gid }}:{{ service_lldap_group.gid}}:1" ]
                   volumes: "/etc/lldap:/data:rw,nodev,noexec,nosuid,z"
-                  networks: [ "podman", "lldap.network", "postgresql.network" ]
+                  networks: [ "podman", "lldap.network:alias=lldap", "postgresql.network" ]
                   ports: [ "127.0.0.1:3890:3890", "127.0.0.1:17170:17170" ]
                   timezone: "{{ service_lldap_timezone }}"
                   auto_update: "local"
