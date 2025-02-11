@@ -81,7 +81,9 @@
                   uidmap: [ "0:65534:1", "{{ service_esphome_user.uid }}:{{ service_esphome_user.uid}}:1" ]
                   gidmap: [ "0:65534:1", "{{ service_esphome_group.gid }}:{{ service_esphome_group.gid}}:1" ]
                   volumes: [ "/etc/esphome:/config:rw,nodev,noexec,nosuid,z", "/var/lib/esphome:/cache:rw,nodev,noexec,nosuid,z" ]
-                  networks: [ "podman", "caddy.network" ]
+                  networks:
+                    - "unrestricted.network"
+                    - "caddy.network"
                   ports: [ "127.0.0.1:6052:6052" ]
                   timezone: "{{ service_esphome_timezone }}"
                   labels:

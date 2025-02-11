@@ -101,7 +101,7 @@
                     - "/var/lib/caddy:/www:ro,nodev,noexec,nosuid,z"
                     - "/var/log/caddy:/log:rw,nodev,noexec,nosuid,z"
                   networks:
-                    - "podman"
+                    - "unrestricted.network"
                     - "caddy.network"
                     - "caddyctrl.network"
                   ports:
@@ -125,7 +125,9 @@
                     CADDY_DOCKER_APIS_VERSION: "1.40"
                     CADDY_DOCKER_NO_SCOPE: "true"
                   volumes: "/run/podman/podman.sock:/var/run/docker.sock:rw"
-                  networks: [ "podman", "caddy.network", "caddyctrl.network" ]
+                  networks:
+                    - "caddy.network"
+                    - "caddyctrl.network"
                   security_opts: "label=disable"
                   timezone: "{{ service_caddy_timezone|mandatory }}"
                   auto_update: "local"

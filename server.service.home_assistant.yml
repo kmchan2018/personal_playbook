@@ -44,7 +44,11 @@
                   environment:
                     TZ: "{{ service_home_assistant_timezone }}"
                   volumes: "/etc/home_assistant:/config:rw,nodev,noexec,nosuid,z"
-                  networks: [ "home-assistant.network", "caddy.network", "mosquitto.network" ]
+                  networks:
+                    - "home-assistant.network"
+                    - "resolve-only.network"
+                    - "caddy.network"
+                    - "mosquitto.network"
                   timezone: "{{ service_home_assistant_timezone }}"
                   labels:
                     - "caddy={{ service_home_assistant_domain|mandatory }}"

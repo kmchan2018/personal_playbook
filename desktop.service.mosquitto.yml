@@ -113,7 +113,9 @@
                   uidmap: [ "0:65534:1", "1883:{{ service_mosquitto_user.uid}}:1" ]
                   gidmap: [ "0:65534:1", "1883:{{ service_mosquitto_group.gid}}:1" ]
                   volumes: "/etc/mosquitto:/mosquitto/config:ro,nodev,noexec,nosuid,z"
-                  networks: [ "podman", "mosquitto.network" ]
+                  networks:
+                    - "local-server.network"
+                    - "mosquitto.network"
                   ports:
                     - "{{ service_mosquitto_listeners['mqtt_over_websocket']['public_ip']|default('') }}:{{ service_mosquitto_listeners['mqtt_over_websocket']['public_port']|mandatory }}:{{ service_mosquitto_listeners['mqtt_over_websocket']['public_port']|mandatory }}"
                     - "{{ service_mosquitto_listeners['mqtt']['public_ip']|default('') }}:{{ service_mosquitto_listeners['mqtt']['public_port']|default('1883') }}:{{ service_mosquitto_listeners['mqtt']['public_port']|default('1883') }}"

@@ -215,7 +215,11 @@
                     - "/var/lib/nextcloud/hooks/pre-upgrade:/docker-entrypoint-hooks.d/pre-upgrade:ro,nodev,nosuid,z"
                     - "/var/lib/nextcloud/hooks/post-upgrade:/docker-entrypoint-hooks.d/post-upgrade:ro,nodev,nosuid,z"
                     - "/var/lib/nextcloud/hooks/before-starting:/docker-entrypoint-hooks.d/before-starting:ro,nodev,nosuid,z"
-                  networks: [ "podman", "caddy.network", "nextcloud.network", "postgresql.network" ]
+                  networks:
+                    - "unrestricted.network"
+                    - "caddy.network"
+                    - "nextcloud.network"
+                    - "postgresql.network"
                   timezone: "{{ service_nextcloud_timezone }}"
                   labels:
                     - "caddy={{ service_nextcloud_caddy_integration.hostname }}"

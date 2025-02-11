@@ -181,7 +181,7 @@
                   gidmap: [ "0:65534:1", "{{ service_authelia_group.gid }}:{{ service_authelia_group.gid}}:1" ]
                   volumes: "/etc/authelia:/config:rw,nodev,noexec,nosuid,z"
                   networks:
-                    - "podman"
+                    - "unrestricted.network"
                     - "caddy.network:alias=authelia"
                     - "lldap.network"
                     - "postgresql.network"
