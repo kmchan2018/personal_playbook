@@ -80,7 +80,7 @@
                   networks:
                     - "unrestricted.network"
                     - "mosquitto.network"
-                  ports: "{{ service_zigbee2mqtt_port|mandatory }}:{{ service_zigbee2mqtt_port|mandatory }}"
+                  ports: "127.0.0.1:{{ service_zigbee2mqtt_port|mandatory }}:{{ service_zigbee2mqtt_port|mandatory }}"
                   timezone: "{{ service_zigbee2mqtt_timezone }}"
                   auto_update: "local"
 
