@@ -180,7 +180,11 @@
                   uidmap: [ "0:65534:1", "{{ service_authelia_user.uid }}:{{ service_authelia_user.uid}}:1" ]
                   gidmap: [ "0:65534:1", "{{ service_authelia_group.gid }}:{{ service_authelia_group.gid}}:1" ]
                   volumes: "/etc/authelia:/config:rw,nodev,noexec,nosuid,z"
-                  networks: [ "podman", "caddy.network", "lldap.network", "postgresql.network" ]
+                  networks:
+                    - "podman"
+                    - "caddy.network:alias=authelia"
+                    - "lldap.network"
+                    - "postgresql.network"
                   timezone: "{{ service_authelia_timezone }}"
                   labels:
                     - "caddy={{ service_authelia_caddy_integration.hostname|mandatory }}"

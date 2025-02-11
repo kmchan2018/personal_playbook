@@ -86,7 +86,7 @@
                   timezone: "{{ service_esphome_timezone }}"
                   labels:
                     - "caddy={{ service_esphome_caddy_integration.hostname|mandatory }}"
-                    - "caddy.forward_auth=systemd-authelia:9091"
+                    - "caddy.forward_auth=authelia:9091"
                     - "caddy.forward_auth.uri=/api/authz/forward-auth"
                     - "caddy.forward_auth.copy_headers=Remote-User Remote-Groups Remote-Email Remote-Name"
                     - "caddy.reverse_proxy={{ '{{ upstreams 6052 }}' }}"
