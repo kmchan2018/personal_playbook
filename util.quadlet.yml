@@ -75,7 +75,7 @@
     - "ansible_facts.packages['firewalld'] is defined"
     - "ansible_facts.services['firewalld.service'] is defined"
     - "ansible_facts.services['firewalld.service'].status == 'enabled'"
-    - "util_podman_quadlet_networks|default({})|dict2items|map(attribute='value')|map(attribute='internal',default=False)|reject('false')|length > 0"
+    - "util_podman_quadlet_networks|default({})|dict2items|map(attribute='value')|map(attribute='network')|map(attribute='internal',default=False)|reject('false')|length > 0"
 
 #
 # Depending on its configuration, Avahi daemon may attempt to forward mDNS messages
