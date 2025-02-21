@@ -78,7 +78,7 @@
       consent_mode: 'pre-configured'
       pre_configured_consent_duration: '3y'
       userinfo_signed_response_alg: 'none'
-      token_endpoint_auth_method: 'client_secret_basic'
+      token_endpoint_auth_method: 'client_secret_post'
 
     service_nextcloud_caddy_integration:
       hostname: "nextcloud.kmchan3.space"
