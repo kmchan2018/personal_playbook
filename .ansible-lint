@@ -1,0 +1,28 @@
+# vim: syntax=yaml
+
+profile: "production"
+use_default_rules: true
+offline: true
+
+kinds:
+  - playbook: "desktop.*.yml"
+  - playbook: "server.*.yml"
+  - tasks: "util.*.yml"
+
+exclude_paths:
+  - "debug.yml"
+  - "temp"
+
+enable_list:
+  - "args"
+  - "complexity"
+  - "empty-string-compare"
+  - "no-log-password"
+  - "no-prompting"
+  - "no-same-owner"
+  - "warning"
+  - "yaml"
+
+skip_list:
+  - "package-latest"
+
