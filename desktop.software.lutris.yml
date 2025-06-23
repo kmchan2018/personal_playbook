@@ -1,6 +1,7 @@
 
 
-- hosts: "desktop"
+- name: "Setup Lutris"
+  hosts: "desktop"
   become: true
   become_user: "root"
 

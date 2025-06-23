@@ -1,6 +1,7 @@
 
 
-- hosts: "server"
+- name: "Setup PHP Runtime"
+  hosts: "server"
   become: true
   become_user: "root"
 

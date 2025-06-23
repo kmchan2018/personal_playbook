@@ -1,6 +1,7 @@
 
 
-- hosts: "desktop"
+- name: "Setup PHP Development Tools"
+  hosts: "desktop"
   become: true
   become_user: "root"
 

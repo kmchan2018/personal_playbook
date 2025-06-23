@@ -1,6 +1,7 @@
 
 
-- hosts: "desktop"
+- name: "Configure LUKS Support"
+  hosts: "desktop"
   become: true
   become_user: "root"
 

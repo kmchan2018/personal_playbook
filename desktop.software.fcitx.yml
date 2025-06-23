@@ -1,6 +1,7 @@
 
 
-- hosts: "desktop"
+- name: "Setup Fcitx Input Method"
+  hosts: "desktop"
   become: true
   become_user: "root"
 

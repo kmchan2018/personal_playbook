@@ -1,6 +1,7 @@
 
 
-- hosts: "desktop"
+- name: "Setup Go Development Tools"
+  hosts: "desktop"
   become: true
   become_user: "root"
 

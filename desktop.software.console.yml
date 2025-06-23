@@ -1,9 +1,11 @@
 
 
-- import_playbook: "desktop.system.rpmfusion.yml"
+- name: "Include Dependent Playbook desktop.system.rpmfusion.yml"
+  import_playbook: "desktop.system.rpmfusion.yml"
 
 
-- hosts: "desktop"
+- name: "Setup Console Software"
+  hosts: "desktop"
   become: true
   become_user: "root"
 

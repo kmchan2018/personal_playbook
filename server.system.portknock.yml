@@ -1,6 +1,7 @@
 
 
-- hosts: "server"
+- name: "Setup Port Knocking"
+  hosts: "server"
   become: true
   become_user: "root"
 

@@ -1,6 +1,7 @@
 
 
-- hosts: "desktop"
+- name: "Setup Node Development Tools"
+  hosts: "desktop"
   become: true
   become_user: "root"
 

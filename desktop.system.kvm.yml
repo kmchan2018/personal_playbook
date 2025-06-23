@@ -1,6 +1,7 @@
 
 
-- hosts: "desktop"
+- name: "Configure Kernel-Based Virtual Machine"
+  hosts: "desktop"
   become: true
   become_user: "root"
 

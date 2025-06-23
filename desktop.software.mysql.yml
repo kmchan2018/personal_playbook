@@ -1,6 +1,7 @@
 
 
-- hosts: "desktop"
+- name: "Setup Mysql/Mariadb Database Server"
+  hosts: "desktop"
   become: true
   become_user: "root"
 

@@ -1,6 +1,7 @@
 
 
-- hosts: "desktop"
+- name: "Setup LVM Support"
+  hosts: "desktop"
   become: true
   become_user: "root"
 

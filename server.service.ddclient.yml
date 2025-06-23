@@ -1,6 +1,7 @@
 
 
-- hosts: "server"
+- name: "Setup DDClient Service"
+  hosts: "server"
   become: true
   become_user: "root"
 

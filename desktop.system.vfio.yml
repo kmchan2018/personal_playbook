@@ -1,6 +1,7 @@
 
 
-- hosts: "desktop"
+- name: "Configure Virtual Function IO"
+  hosts: "desktop"
   become: true
   become_user: "root"
 

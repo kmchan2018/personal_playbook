@@ -1,6 +1,7 @@
 
 
-- hosts: "desktop"
+- name: "Setup Chrome Browser"
+  hosts: "desktop"
   become: true
   become_user: "root"
 

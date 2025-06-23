@@ -1,6 +1,7 @@
 
 
-- hosts: "desktop"
+- name: "Setup Looking Glass"
+  hosts: "desktop"
   become: true
   become_user: "root"
 

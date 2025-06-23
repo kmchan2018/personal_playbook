@@ -1,9 +1,11 @@
 
 
-- import_playbook: "server.system.podman.yml"
+- name: "Include Dependent Playbook server.system.podman.yml"
+  import_playbook: "server.system.podman.yml"
 
 
-- hosts: "server"
+- name: "Setup ESPHome"
+  hosts: "server"
   become: true
   become_user: "root"
 

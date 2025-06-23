@@ -1,6 +1,7 @@
 
 
-- hosts: "desktop"
+- name: "Setup Java Development Tools"
+  hosts: "desktop"
   become: true
   become_user: "root"
 

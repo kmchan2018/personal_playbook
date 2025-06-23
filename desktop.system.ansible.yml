@@ -1,6 +1,7 @@
 
 
-- hosts: "desktop"
+- name: "Setup Ansible"
+  hosts: "desktop"
   become: true
   become_user: "root"
 

@@ -1,6 +1,7 @@
 
 
-- hosts: "desktop"
+- name: "Configure Filesystem Support"
+  hosts: "desktop"
   become: true
   become_user: "root"
 

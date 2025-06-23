@@ -1,6 +1,7 @@
 
 
-- hosts: "server"
+- name: "Setup Node Runtime"
+  hosts: "server"
   become: true
   become_user: "root"
 
