@@ -2,7 +2,9 @@
 [Unit]
 Description=Refresh Whitelist in Port Knokcing Setup
 Requires=portknock.service
+Requires=network-online.target
 After=portknock.service
+After=network-online.target
 
 [Timer]
 OnCalendar=*:0/15
