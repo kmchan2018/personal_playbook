@@ -12,7 +12,7 @@
   tasks:
 
     - name: "Setup Dotnet Development Tools"
-      when: "software_dotnet_enabled|default(false)"
+      when: "software_dotnet_enabled | default(false)"
       block:
 
         - name: "Setup Dotnet Development Tools: Install Dotnet from Distribution"

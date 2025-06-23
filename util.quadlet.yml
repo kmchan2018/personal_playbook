@@ -14,7 +14,7 @@
     owner: "root"
     group: "root"
     mode: "0644"
-  loop: "{{ util_podman_quadlet_networks|default({})|dict2items|map(attribute='key') }}"
+  loop: "{{ util_podman_quadlet_networks | default({}) | dict2items | map(attribute='key') }}"
 
 - name: "{{ util_task_prefix }}: Install Podman Container Quadlets"
   ansible.builtin.template:
@@ -23,7 +23,7 @@
     owner: "root"
     group: "root"
     mode: "0644"
-  loop: "{{ util_podman_quadlet_containers|default({})|dict2items|map(attribute='key') }}"
+  loop: "{{ util_podman_quadlet_containers | default({}) | dict2items | map(attribute='key') }}"
 
 - name: "{{ util_task_prefix }}: Insert Podman Network Firewall Rules"
   ansible.builtin.template:
@@ -33,7 +33,7 @@
     group: "root"
     mode: "0644"
   when:
-    - "util_podman_quadlet_networks|default({})|dict2items|map(attribute='value')|map(attribute='network')|map(attribute='internal',default=False)|reject('false')|length > 0"
+    - "util_podman_quadlet_networks | default({}) | dict2items | map(attribute='value') | map(attribute='network') | map(attribute='internal',default=False) | reject('false') | length > 0"
 
 #
 # Normally, network manager will try to mange all interfaces it can find, including
@@ -52,7 +52,7 @@
     - "ansible_facts.packages['NetworkManager'] is defined"
     - "ansible_facts.services['NetworkManager.service'] is defined"
     - "ansible_facts.services['NetworkManager.service'].status == 'enabled'"
-    - "util_podman_quadlet_networks|default({})|dict2items|length > 0"
+    - "util_podman_quadlet_networks | default({}) | dict2items | length > 0"
 
 #
 # When a podman bridge network is configured as internal, netavark will disable
@@ -80,7 +80,7 @@
     interface: "{{ item }}"
     state: "enabled"
     permanent: true
-  loop: "{{ util_podman_quadlet_networks|default({})|dict2items|map(attribute='key') }}"
+  loop: "{{ util_podman_quadlet_networks | default({}) | dict2items | map(attribute='key') }}"
   when:
     - "ansible_facts.packages['firewalld'] is defined"
     - "ansible_facts.services['firewalld.service'] is defined"
@@ -109,7 +109,7 @@
         - "ansible_facts.packages['avahi'] is defined"
         - "ansible_facts.services['avahi-daemon.service'] is defined"
         - "ansible_facts.services['avahi-daemon.service'].status == 'enabled'"
-      loop: "{{ util_podman_quadlet_networks|default({})|dict2items|map(attribute='key') }}"
+      loop: "{{ util_podman_quadlet_networks | default({}) | dict2items | map(attribute='key') }}"
 
     - name: "{{ util_task_prefix }}: Disable Reflector Support for Internal Podman Networks [2]"
       ansible.builtin.lineinfile:
@@ -125,7 +125,7 @@
         - "ansible_facts.packages['avahi'] is defined"
         - "ansible_facts.services['avahi-daemon.service'] is defined"
         - "ansible_facts.services['avahi-daemon.service'].status == 'enabled'"
-      loop: "{{ util_podman_quadlet_networks|default({})|dict2items|map(attribute='key') }}"
+      loop: "{{ util_podman_quadlet_networks | default({}) | dict2items | map(attribute='key') }}"
 
     - name: "{{ util_task_prefix }}: Disable Reflector Support for Internal Podman Networks [3]"
       ansible.builtin.lineinfile:
@@ -141,6 +141,6 @@
         - "ansible_facts.packages['avahi'] is defined"
         - "ansible_facts.services['avahi-daemon.service'] is defined"
         - "ansible_facts.services['avahi-daemon.service'].status == 'enabled'"
-      loop: "{{ util_podman_quadlet_networks|default({})|dict2items|map(attribute='key') }}"
+      loop: "{{ util_podman_quadlet_networks | default({}) | dict2items | map(attribute='key') }}"
 
 

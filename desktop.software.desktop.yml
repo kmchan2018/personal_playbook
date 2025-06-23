@@ -16,7 +16,7 @@
   tasks:
 
     - name: "Setup Desktop Software"
-      when: "software_desktop_enabled|default(false)"
+      when: "software_desktop_enabled | default(false)"
       block:
 
         - name: "Setup Desktop Software: Install Desktop Software from Distribution"

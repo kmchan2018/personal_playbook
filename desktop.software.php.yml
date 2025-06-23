@@ -12,7 +12,7 @@
   tasks:
 
     - name: "Setup PHP Development Tools"
-      when: "software_php_enabled|default(false)"
+      when: "software_php_enabled | default(false)"
       block:
 
         - name: "Setup PHP Development Tools: Install PHP from Distribution"

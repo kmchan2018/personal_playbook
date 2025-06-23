@@ -12,7 +12,7 @@
   tasks:
 
     - name: "Setup Go Development Tools"
-      when: "software_golang_enabled|default(false)"
+      when: "software_golang_enabled | default(false)"
       block:
 
         - name: "Setup Go Development Tools: Install Go from Distribution"

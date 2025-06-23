@@ -13,7 +13,7 @@
   tasks:
 
     - name: "Setup Lutris"
-      when: "software_lutris_enabled|default(false)"
+      when: "software_lutris_enabled | default(false)"
       block:
 
         - name: "Setup Lutris: Create Application Specific Directories for Home Directory Template"
@@ -43,6 +43,6 @@
         - name: "Setup Lutris: Enable Access to Secondary Game Directories"
           ansible.builtin.shell:
             cmd: "flatpak override --filesystem {{ item }} net.lutris.Lutris"
-          loop: "{{ software_lutris_directories|default([]) }}"
+          loop: "{{ software_lutris_directories | default([]) }}"
 
 

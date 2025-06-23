@@ -20,7 +20,7 @@
   tasks:
 
     - name: "Setup Home Assistant Service"
-      when: "service_home_assistant_enabled|default(false)"
+      when: "service_home_assistant_enabled | default(false)"
       block:
 
         - name: "Setup Home Assistant Service: Create Configuration Directory"
@@ -53,7 +53,7 @@
                     - "mosquitto.network"
                   timezone: "{{ service_home_assistant_timezone }}"
                   labels:
-                    - "caddy={{ service_home_assistant_domain|mandatory }}"
+                    - "caddy={{ service_home_assistant_domain | mandatory }}"
                     - "caddy.reverse_proxy={{ '{{ upstreams 8123 }}' }}"
                     - "caddy.log.output=file /log/home_assistant.log"
                     - "caddy.log.output.roll_uncompress"
@@ -66,7 +66,7 @@
                 title: "Home Assistant"
                 network:
                   driver: "macvlan"
-                  driver_opts: "parent={{ service_home_assistant_interface|mandatory }}"
+                  driver_opts: "parent={{ service_home_assistant_interface | mandatory }}"
                   ipam:
                     driver: "dhcp"
 
@@ -92,7 +92,7 @@
             state: "enabled"
             permanent: true
             offline: true
-          loop: "{{ service_home_assistant_firewall_zones|default([]) }}"
+          loop: "{{ service_home_assistant_firewall_zones | default([]) }}"
           retries: 3
           delay: 5
 

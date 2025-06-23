@@ -29,6 +29,6 @@
       register: "result"
       changed_when: "result.rc == 0"
       failed_when: "result.rc != 0 and 'PVID already exists' not in result.stderr"
-      loop: "{{ system_lvm_physical_volumes|default([]) }}"
+      loop: "{{ system_lvm_physical_volumes | default([]) }}"
 
 

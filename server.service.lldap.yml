@@ -18,7 +18,7 @@
   tasks:
 
     - name: "Setup LLDAP Service"
-      when: "service_lldap_enabled|default(false)"
+      when: "service_lldap_enabled | default(false)"
       block:
 
         - name: "Setup LLDAP Service: Load Secrets"
@@ -95,8 +95,8 @@
                     TZ: "{{ service_lldap_timezone }}"
                   user: "{{ service_lldap_user.uid }}"
                   group: "{{ service_lldap_group.gid }}"
-                  uidmap: [ "0:65534:1", "{{ service_lldap_user.uid }}:{{ service_lldap_user.uid}}:1" ]
-                  gidmap: [ "0:65534:1", "{{ service_lldap_group.gid }}:{{ service_lldap_group.gid}}:1" ]
+                  uidmap: [ "0:65534:1", "{{ service_lldap_user.uid }}:{{ service_lldap_user.uid }}:1" ]
+                  gidmap: [ "0:65534:1", "{{ service_lldap_group.gid }}:{{ service_lldap_group.gid }}:1" ]
                   volumes: "/etc/lldap:/data:rw,nodev,noexec,nosuid,z"
                   networks:
                     - "local-server.network"

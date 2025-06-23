@@ -12,7 +12,7 @@
   tasks:
 
     - name: "Setup Java Runtime"
-      when: "software_java_enabled|default(false)"
+      when: "software_java_enabled | default(false)"
       block:
 
         - name: "Install Java Runtime: Install Java from Distribution"

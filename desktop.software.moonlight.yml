@@ -12,7 +12,7 @@
   tasks:
 
     - name: "Setup Moonlight"
-      when: "software_moonlight_enabled|default(false)"
+      when: "software_moonlight_enabled | default(false)"
       block:
 
         - name: "Setup Moonlight: Install Moonlight from Flatpak"

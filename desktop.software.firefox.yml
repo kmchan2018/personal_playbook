@@ -12,7 +12,7 @@
   tasks:
 
     - name: "Setup Firefox Browser"
-      when: "software_firefox_enabled|default(false)"
+      when: "software_firefox_enabled | default(false)"
       block:
 
         - name: "Setup Firefox Browser: Install Firefox from Distribution"

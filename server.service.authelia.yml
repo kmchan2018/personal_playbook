@@ -79,18 +79,18 @@
     service_authelia_secrets:
       authentication_backend:
         ldap:
-          password: "{{ service_authelia_vault.authentication_backend_ldap_password|mandatory }}"
+          password: "{{ service_authelia_vault.authentication_backend_ldap_password | mandatory }}"
       session:
-        secret: "{{ service_authelia_vault.session_secret|mandatory }}"
+        secret: "{{ service_authelia_vault.session_secret | mandatory }}"
       storage:
-        encryption_key: "{{ service_authelia_vault.storage_encryption_key|mandatory }}"
+        encryption_key: "{{ service_authelia_vault.storage_encryption_key | mandatory }}"
         postgres:
-          password: "{{ service_authelia_vault.storage_postgres_password|mandatory }}"
+          password: "{{ service_authelia_vault.storage_postgres_password | mandatory }}"
       identity_providers:
         oidc:
-          hmac_secret: "{{ service_authelia_vault.identity_providers_oidc_hmac_secret|mandatory }}"
+          hmac_secret: "{{ service_authelia_vault.identity_providers_oidc_hmac_secret | mandatory }}"
           jwks:
-            - key: "{{ service_authelia_vault.identity_providers_oidc_jwks_keys_0|mandatory }}"
+            - key: "{{ service_authelia_vault.identity_providers_oidc_jwks_keys_0 | mandatory }}"
 
     service_authelia_caddy_integration:
       hostname: "auth.kmchan3.space"
@@ -98,7 +98,7 @@
   tasks:
 
     - name: "Setup Authelia Service"
-      when: "service_authelia_enabled|default(false)"
+      when: "service_authelia_enabled | default(false)"
       block:
 
         - name: "Setup Authelia Service: Load Secrets"
@@ -179,8 +179,8 @@
                     TZ: "{{ service_authelia_timezone }}"
                   user: "{{ service_authelia_user.uid }}"
                   group: "{{ service_authelia_group.gid }}"
-                  uidmap: [ "0:65534:1", "{{ service_authelia_user.uid }}:{{ service_authelia_user.uid}}:1" ]
-                  gidmap: [ "0:65534:1", "{{ service_authelia_group.gid }}:{{ service_authelia_group.gid}}:1" ]
+                  uidmap: [ "0:65534:1", "{{ service_authelia_user.uid }}:{{ service_authelia_user.uid }}:1" ]
+                  gidmap: [ "0:65534:1", "{{ service_authelia_group.gid }}:{{ service_authelia_group.gid }}:1" ]
                   volumes: "/etc/authelia:/config:rw,nodev,noexec,nosuid,z"
                   networks:
                     - "unrestricted.network"
@@ -189,7 +189,7 @@
                     - "postgresql.network"
                   timezone: "{{ service_authelia_timezone }}"
                   labels:
-                    - "caddy={{ service_authelia_caddy_integration.hostname|mandatory }}"
+                    - "caddy={{ service_authelia_caddy_integration.hostname | mandatory }}"
                     - "caddy.reverse_proxy={{ '{{ upstreams 9091 }}' }}"
                     - "caddy.log.output=file /log/authelia.log"
                     - "caddy.log.output.roll_uncompress"

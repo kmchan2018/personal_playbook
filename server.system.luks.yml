@@ -40,8 +40,8 @@
       ansible.builtin.blockinfile:
         dest: "/etc/crypttab"
         block: |
-          {% for device in system_luks_devices|default([]) %}
-          {{ device.volume }} {{ device.device }} {{ device.keyfile|default('none') }} {{ device.options|default('') }}
+          {% for device in system_luks_devices | default([]) %}
+          {{ device.volume }} {{ device.device }} {{ device.keyfile | default('none') }} {{ device.options | default('') }}
           {% endfor %}
         prepend_newline: true
         append_newline : true

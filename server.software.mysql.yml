@@ -12,7 +12,7 @@
   tasks:
 
     - name: "Setup Mysql/Mariadb Database Server"
-      when: "software_mysql_enabled|default(false)"
+      when: "software_mysql_enabled | default(false)"
       block:
 
         - name: "Setup Mysql/Mariadb Database Server: Install Mariadb from Distribution"

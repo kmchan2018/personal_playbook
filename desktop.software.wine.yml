@@ -12,7 +12,7 @@
   tasks:
 
     - name: "Setup Wine"
-      when: "software_wine_enabled|default(false) and software_wine_from|default('distro') == 'distro'"
+      when: "software_wine_enabled | default(false) and software_wine_from | default('distro') == 'distro'"
       block:
 
         - name: "Setup Wine: Install Wine from Distribution"

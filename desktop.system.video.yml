@@ -40,7 +40,7 @@
     - name: "Configure Video Cards: Install Mesa VAAPI Drivers from RPM Fusioni (i686)"
       ansible.builtin.shell:
         cmd: "dnf swap -y --allowerasing mesa-va-drivers.i686 mesa-va-drivers-freeworld.i686"
-      when: "ansible_facts.packages['mesa-dri-drivers'] is defined and 'i686' in ansible_facts.packages['mesa-dri-drivers']|map(attribute='arch')"
+      when: "ansible_facts.packages['mesa-dri-drivers'] is defined and 'i686' in ansible_facts.packages['mesa-dri-drivers'] | map(attribute='arch')"
 
     - name: "Configure Video Cards: Install Intel VAAPI Drivers from RPM Fusion"
       ansible.builtin.dnf:
@@ -67,9 +67,9 @@
       ansible.builtin.file:
         dest: "{{ item.path }}"
         state: "directory"
-        owner: "{{ item.owner|default('root') }}"
-        group: "{{ item.group|default('root') }}"
-        mode: "{{ item.mode|default('0755') }}"
+        owner: "{{ item.owner | default('root') }}"
+        group: "{{ item.group | default('root') }}"
+        mode: "{{ item.mode | default('0755') }}"
       loop:
         - { path: "/etc/modprobe.d" }
         - { path: "/etc/udev/rules.d" }
@@ -78,9 +78,9 @@
       ansible.builtin.template:
         dest: "{{ item.path }}"
         src: "{{ playbook_dir }}/files/desktop/{{ item.path }}.j2"
-        owner: "{{ item.owner|default('root') }}"
-        group: "{{ item.group|default('root') }}"
-        mode: "{{ item.mode|default('0644') }}"
+        owner: "{{ item.owner | default('root') }}"
+        group: "{{ item.group | default('root') }}"
+        mode: "{{ item.mode | default('0644') }}"
       loop:
         - { path: "/etc/modprobe.d/amdgpu.conf" }
         - { path: "/etc/udev/rules.d/99-video.rules" }

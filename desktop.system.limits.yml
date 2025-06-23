@@ -16,9 +16,9 @@
       ansible.builtin.template:
         dest: "{{ item.path }}"
         src: "{{ playbook_dir }}/files/desktop/{{ item.path }}.j2"
-        owner: "{{ item.owner|default('root') }}"
-        group: "{{ item.group|default('root') }}"
-        mode: "{{ item.mode|default('0644') }}"
+        owner: "{{ item.owner | default('root') }}"
+        group: "{{ item.group | default('root') }}"
+        mode: "{{ item.mode | default('0644') }}"
       loop:
         - { path: "/etc/security/limits.d/local.conf" }
 

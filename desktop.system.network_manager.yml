@@ -22,7 +22,7 @@
   tasks:
 
     - name: "Setup Network Manager"
-      when: "system_network_manager_enabled|default(false)"
+      when: "system_network_manager_enabled | default(false)"
       block:
 
         - name: "Setup Network Manager: Install Packages"

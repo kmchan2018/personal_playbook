@@ -12,7 +12,7 @@
   tasks:
 
     - name: "Setup Python Development Tools"
-      when: "software_python_enabled|default(false)"
+      when: "software_python_enabled | default(false)"
       block:
 
         - name: "Setup Python Development Tools: Install Python from Distribution"

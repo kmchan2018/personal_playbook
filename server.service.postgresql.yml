@@ -25,7 +25,7 @@
   tasks:
 
     - name: "Setup PostgreSQL Service"
-      when: "service_postgresql_enabled|default(false)"
+      when: "service_postgresql_enabled | default(false)"
       block:
 
         - name: "Setup PostgreSQL Service: Load Secrets"
@@ -86,17 +86,17 @@
               postgresql:
                 title: "PostgreSQL"
                 container:
-                  image: "docker.io/library/postgres:{{ service_postgresql_version|mandatory }}"
+                  image: "docker.io/library/postgres:{{ service_postgresql_version | mandatory }}"
                   environment:
                     TZ: "{{ service_postgresql_timezone }}"
                     PGDATA: "/var/lib/postgresql/{{ service_postgresql_version }}"
                     POSTGRES_USER: "postgres"
                     POSTGRES_PASSWORD_FILE: "/var/lib/postgresql/password"
-                    POSTGRES_INITDB_ARGS: "-E UTF8 --locale en_US.UTF-8 -c timezone={{ service_postgresql_timezone }} -c log_destination=stderr -c log_timezone={{ service_postgresql_timezone }}{% for name, value in (service_postgresql_options|default({})).items() %} -c {{ name }}={{ value }}{% endfor %}"
+                    POSTGRES_INITDB_ARGS: "-E UTF8 --locale en_US.UTF-8 -c timezone={{ service_postgresql_timezone }} -c log_destination=stderr -c log_timezone={{ service_postgresql_timezone }}{% for name, value in (service_postgresql_options | default({})).items() %} -c {{ name }}={{ value }}{% endfor %}"
                   user: 999
                   group: 999
-                  uidmap: [ "0:65534:1", "999:{{ service_postgresql_user.uid}}:1" ]
-                  gidmap: [ "0:65534:1", "999:{{ service_postgresql_group.gid}}:1" ]
+                  uidmap: [ "0:65534:1", "999:{{ service_postgresql_user.uid }}:1" ]
+                  gidmap: [ "0:65534:1", "999:{{ service_postgresql_group.gid }}:1" ]
                   volumes: "/var/lib/pgsql:/var/lib/postgresql:rw,nodev,noexec,nosuid,z"
                   networks:
                     - "local-server.network"
@@ -105,23 +105,23 @@
                   timezone: "{{ service_postgresql_timezone }}"
                   shm_size: |-
                     {%- if service_postgresql_options.shared_buffers is defined -%}
-                      {%- if service_postgresql_options.shared_buffers is integer -%}
-                        {{ service_postgresql_options.shared_buffers * 8192 + 268435456 }}
-                      {%- elif service_postgresql_options.shared_buffers is string -%}
-                        {%- if service_postgresql_options.shared_buffers.upper().endswith('TB') -%}
-                          {{ (service_postgresql_options.shared_buffers[0:-2])|int * 2 ** 40 + 536870912 }}
-                        {%- elif service_postgresql_options.shared_buffers.upper().endswith('GB') -%}
-                          {{ (service_postgresql_options.shared_buffers[0:-2])|int * 2 ** 30 + 536870912 }}
-                        {%- elif service_postgresql_options.shared_buffers.upper().endswith('MB') -%}
-                          {{ (service_postgresql_options.shared_buffers[0:-2])|int * 2 ** 20 + 536870912 }}
-                        {%- elif service_postgresql_options.shared_buffers.upper().endswith('KB') -%}
-                          {{ (service_postgresql_options.shared_buffers[0:-2])|int * 2 ** 10 + 536870912 }}
-                        {%- elif service_postgresql_options.shared_buffers.upper().endswith('B') -%}
-                          {{ (service_postgresql_options.shared_buffers[0:-1])|int + 536870912 }}
-                        {%- endif -%}
-                      {%- endif -%}
+                    {%- if service_postgresql_options.shared_buffers is integer -%}
+                    {{ service_postgresql_options.shared_buffers * 8192 + 268435456 }}
+                    {%- elif service_postgresql_options.shared_buffers is string -%}
+                    {%- if service_postgresql_options.shared_buffers.upper().endswith('TB') -%}
+                    {{ (service_postgresql_options.shared_buffers[0:-2]) | int * 2**40 + 536870912 }}
+                    {%- elif service_postgresql_options.shared_buffers.upper().endswith('GB') -%}
+                    {{ (service_postgresql_options.shared_buffers[0:-2]) | int * 2**30 + 536870912 }}
+                    {%- elif service_postgresql_options.shared_buffers.upper().endswith('MB') -%}
+                    {{ (service_postgresql_options.shared_buffers[0:-2]) | int * 2**20 + 536870912 }}
+                    {%- elif service_postgresql_options.shared_buffers.upper().endswith('KB') -%}
+                    {{ (service_postgresql_options.shared_buffers[0:-2]) | int * 2**10 + 536870912 }}
+                    {%- elif service_postgresql_options.shared_buffers.upper().endswith('B') -%}
+                    {{ (service_postgresql_options.shared_buffers[0:-1]) | int + 536870912 }}
+                    {%- endif -%}
+                    {%- endif -%}
                     {%- else -%}
-                      671088640
+                    671088640
                     {%- endif -%}
                   auto_update: "local"
             util_podman_quadlet_networks:

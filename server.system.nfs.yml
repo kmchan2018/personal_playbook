@@ -68,7 +68,7 @@
         dest: "/etc/nfs.conf"
         section: "nfsd"
         option: "vers4.0"
-        value: "{{ 'y' if system_nfs_40_support|default(true) else 'n' }}"
+        value: "{{ 'y' if system_nfs_40_support | default(true) else 'n' }}"
         no_extra_spaces: true
         owner: "root"
         group: "root"
@@ -80,7 +80,7 @@
         dest: "/etc/nfs.conf"
         section: "nfsd"
         option: "vers4.1"
-        value: "{{ 'y' if system_nfs_41_support|default(true) else 'n' }}"
+        value: "{{ 'y' if system_nfs_41_support | default(true) else 'n' }}"
         no_extra_spaces: true
         owner: "root"
         group: "root"
@@ -92,7 +92,7 @@
         dest: "/etc/nfs.conf"
         section: "nfsd"
         option: "vers4.2"
-        value: "{{ 'y' if system_nfs_42_support|default(true) else 'n' }}"
+        value: "{{ 'y' if system_nfs_42_support | default(true) else 'n' }}"
         no_extra_spaces: true
         owner: "root"
         group: "root"
@@ -103,8 +103,8 @@
       ansible.builtin.blockinfile:
         dest: "/etc/exports"
         block: |
-          {% for export in system_nfs_exports|default([]) %}
-          {{ export.path }}{% for permission in export.permissions|default([]) %} {{ permission.network }}({{ permission.options }}){% endfor %}
+          {% for export in system_nfs_exports | default([]) %}
+          {{ export.path }}{% for permission in export.permissions | default([]) %} {{ permission.network }}({{ permission.options }}){% endfor %}
 
           {% endfor %}
         prepend_newline: true
@@ -132,7 +132,7 @@
         state: "enabled"
         permanent: true
         offline: true
-      loop: "{{ system_nfs_firewall_zones|default([]) }}"
+      loop: "{{ system_nfs_firewall_zones | default([]) }}"
       retries: 3
       delay: 5
 

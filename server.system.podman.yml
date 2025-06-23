@@ -12,7 +12,7 @@
   tasks:
 
     - name: "Setup Podman Container Runtime"
-      when: "software_podman_enabled|default(false)"
+      when: "software_podman_enabled | default(false)"
       block:
 
         - name: "Setup Podman Container Runtime: Read Service List"
@@ -32,9 +32,9 @@
           ansible.builtin.file:
             dest: "{{ item.name }}"
             state: "directory"
-            owner: "{{ item.owner|default('root') }}"
-            group: "{{ item.group|default('root') }}"
-            mode: "{{ item.mode|default('0755') }}"
+            owner: "{{ item.owner | default('root') }}"
+            group: "{{ item.group | default('root') }}"
+            mode: "{{ item.mode | default('0755') }}"
           loop:
             - name: "/etc/nftables/podman"
             - name: "/etc/nftables/podman/includes"
@@ -43,9 +43,9 @@
           ansible.builtin.copy:
             dest: "{{ item.name }}"
             src: "{{ playbook_dir }}/files/common/{{ item.name }}"
-            owner: "{{ item.owner|default('root') }}"
-            group: "{{ item.group|default('root') }}"
-            mode: "{{ item.mode|default('0644') }}"
+            owner: "{{ item.owner | default('root') }}"
+            group: "{{ item.group | default('root') }}"
+            mode: "{{ item.mode | default('0644') }}"
           loop:
             - name: "/etc/NetworkManager/conf.d/podman.conf"
             - name: "/etc/containers/systemd/local-server.network"
@@ -149,6 +149,6 @@
             name: "podman-firewall.service"
             enabled: true
             daemon-reload: true
-          when: "ansible_facts.services['nftables.service'].status|default('disabled') != 'enabled'"
+          when: "ansible_facts.services['nftables.service'].status | default('disabled') != 'enabled'"
 
 

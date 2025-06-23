@@ -12,7 +12,7 @@
   tasks:
 
     - name: "Setup Chrome Browser"
-      when: "software_chrome_enabled|default(false)"
+      when: "software_chrome_enabled | default(false)"
       block:
 
         - name: "Setup Chrome Browser: Install Chrome from Flatpak"

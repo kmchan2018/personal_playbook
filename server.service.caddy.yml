@@ -23,7 +23,7 @@
   tasks:
 
     - name: "Setup Caddy Service"
-      when: "service_caddy_enabled|default(false)"
+      when: "service_caddy_enabled | default(false)"
       block:
 
         - name: "Setup Caddy Service: Create Caddy Group"
@@ -88,15 +88,15 @@
               caddy:
                 title: "Caddy"
                 container:
-                  image: "docker.io/lucaslorentz/caddy-docker-proxy:{{ service_caddy_version|mandatory }}"
+                  image: "docker.io/lucaslorentz/caddy-docker-proxy:{{ service_caddy_version | mandatory }}"
                   environment:
-                    TZ: "{{ service_caddy_timezone|mandatory }}"
+                    TZ: "{{ service_caddy_timezone | mandatory }}"
                     CADDY_DOCKER_MODE: "server"
-                    CADDY_CONTROLLER_NETWORK: "{{ service_caddy_control_network|mandatory|ansible.utils.ipaddr('0') }}"
+                    CADDY_CONTROLLER_NETWORK: "{{ service_caddy_control_network | mandatory | ansible.utils.ipaddr('0') }}"
                   user: "{{ service_caddy_user.uid }}"
                   group: "{{ service_caddy_group.gid }}"
-                  uidmap: [ "0:65534:1", "{{ service_caddy_user.uid }}:{{ service_caddy_user.uid}}:1" ]
-                  gidmap: [ "0:65534:1", "{{ service_caddy_group.gid }}:{{ service_caddy_group.gid}}:1" ]
+                  uidmap: [ "0:65534:1", "{{ service_caddy_user.uid }}:{{ service_caddy_user.uid }}:1" ]
+                  gidmap: [ "0:65534:1", "{{ service_caddy_group.gid }}:{{ service_caddy_group.gid }}:1" ]
                   volumes:
                     - "/etc/caddy:/data/caddy:rw,nodev,noexec,nosuid,z"
                     - "/var/cache/caddy:/config/caddy:rw,nodev,noexec,nosuid,z"
@@ -107,21 +107,21 @@
                     - "caddy.network"
                     - "caddyctrl.network"
                   ports:
-                    - "0.0.0.0:{{ service_caddy_http_port|default(80) }}:80"
-                    - "0.0.0.0:{{ service_caddy_https_port|default(443) }}:443"
+                    - "0.0.0.0:{{ service_caddy_http_port | default(80) }}:80"
+                    - "0.0.0.0:{{ service_caddy_https_port | default(443) }}:443"
                   cap_add: "CAP_NET_BIND_SERVICE"
-                  timezone: "{{ service_caddy_timezone|mandatory }}"
+                  timezone: "{{ service_caddy_timezone | mandatory }}"
                   labels: "caddy_controlled_server="
                   auto_update: "local"
               caddy-controller:
                 title: "Caddy Controller"
                 requires: [ "podman.socket" ]
                 container:
-                  image: "docker.io/lucaslorentz/caddy-docker-proxy:{{ service_caddy_version|mandatory }}"
+                  image: "docker.io/lucaslorentz/caddy-docker-proxy:{{ service_caddy_version | mandatory }}"
                   environment:
-                    TZ: "{{ service_caddy_timezone|mandatory }}"
+                    TZ: "{{ service_caddy_timezone | mandatory }}"
                     CADDY_DOCKER_MODE: "controller"
-                    CADDY_CONTROLLER_NETWORK: "{{ service_caddy_control_network|mandatory|ansible.utils.ipaddr('0') }}"
+                    CADDY_CONTROLLER_NETWORK: "{{ service_caddy_control_network | mandatory | ansible.utils.ipaddr('0') }}"
                     CADDY_INGRESS_NETWORKS: "systemd-caddy"
                     CADDY_DOCKER_SOCKETS: "unix:///var/run/docker.sock"
                     CADDY_DOCKER_APIS_VERSION: "1.40"
@@ -131,7 +131,7 @@
                     - "caddy.network"
                     - "caddyctrl.network"
                   security_opts: "label=disable"
-                  timezone: "{{ service_caddy_timezone|mandatory }}"
+                  timezone: "{{ service_caddy_timezone | mandatory }}"
                   auto_update: "local"
             util_podman_quadlet_networks:
               caddy:
@@ -141,8 +141,8 @@
                   internal: true
                   ipam:
                     config:
-                      subnet: "{{ service_caddy_backend_network|mandatory|ansible.utils.ipaddr('0') }}"
-                      ip_range: "{{ service_caddy_backend_network|mandatory|ansible.utils.ipaddr('0') }}"
+                      subnet: "{{ service_caddy_backend_network | mandatory | ansible.utils.ipaddr('0') }}"
+                      ip_range: "{{ service_caddy_backend_network | mandatory | ansible.utils.ipaddr('0') }}"
                   driver_opts: "isolate=strict"
               caddyctrl:
                 title: "Caddy Controller"
@@ -151,8 +151,8 @@
                   internal: true
                   ipam:
                     config:
-                      subnet: "{{ service_caddy_control_network|mandatory|ansible.utils.ipaddr('0') }}"
-                      ip_range: "{{ service_caddy_control_network|mandatory|ansible.utils.ipaddr('0') }}"
+                      subnet: "{{ service_caddy_control_network | mandatory | ansible.utils.ipaddr('0') }}"
+                      ip_range: "{{ service_caddy_control_network | mandatory | ansible.utils.ipaddr('0') }}"
                   driver_opts: "isolate=strict"
 
         - name: "Setup Caddy Service: Install Firewalld Configuration Files"
@@ -170,7 +170,7 @@
             state: "enabled"
             permanent: true
             offline: true
-          loop: "{{ service_caddy_firewall_zones|default([]) }}"
+          loop: "{{ service_caddy_firewall_zones | default([]) }}"
           retries: 3
           delay: 5
 

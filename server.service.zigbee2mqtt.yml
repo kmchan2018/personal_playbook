@@ -20,7 +20,7 @@
   tasks:
 
     - name: "Setup Zigbee2MQTT Service"
-      when: "service_zigbee2mqtt_enabled|default(false)"
+      when: "service_zigbee2mqtt_enabled | default(false)"
       block:
 
         - name: "Setup Zigbee2MQTT Service: Create Dialout Group"
@@ -75,14 +75,14 @@
                     TZ: "{{ service_zigbee2mqtt_timezone }}"
                   user: "{{ service_zigbee2mqtt_user.uid }}"
                   group: "{{ service_zigbee2mqtt_group.gid }}"
-                  uidmap: [ "0:65534:1", "{{ service_zigbee2mqtt_user.uid }}:{{ service_zigbee2mqtt_user.uid}}:1" ]
-                  gidmap: [ "0:65534:1", "{{ service_zigbee2mqtt_dialout_group.gid }}:{{ service_zigbee2mqtt_dialout_group.gid }}:1", "{{ service_zigbee2mqtt_group.gid }}:{{ service_zigbee2mqtt_group.gid}}:1" ]
+                  uidmap: [ "0:65534:1", "{{ service_zigbee2mqtt_user.uid }}:{{ service_zigbee2mqtt_user.uid }}:1" ]
+                  gidmap: [ "0:65534:1", "{{ service_zigbee2mqtt_dialout_group.gid }}:{{ service_zigbee2mqtt_dialout_group.gid }}:1", "{{ service_zigbee2mqtt_group.gid }}:{{ service_zigbee2mqtt_group.gid }}:1" ]
                   group_add: "{{ service_zigbee2mqtt_dialout_group.gid }}"
-                  volumes: [ "/var/lib/zigbee2mqtt:/app/data:rw,nodev,noexec,nosuid,z", "{{ service_zigbee2mqtt_device|mandatory }}:/dev/ttyUSB0:rw,z" ]
+                  volumes: [ "/var/lib/zigbee2mqtt:/app/data:rw,nodev,noexec,nosuid,z", "{{ service_zigbee2mqtt_device | mandatory }}:/dev/ttyUSB0:rw,z" ]
                   networks:
                     - "unrestricted.network"
                     - "mosquitto.network"
-                  ports: "127.0.0.1:{{ service_zigbee2mqtt_port|mandatory }}:{{ service_zigbee2mqtt_port|mandatory }}"
+                  ports: "127.0.0.1:{{ service_zigbee2mqtt_port | mandatory }}:{{ service_zigbee2mqtt_port | mandatory }}"
                   timezone: "{{ service_zigbee2mqtt_timezone }}"
                   auto_update: "local"
 
@@ -101,7 +101,7 @@
             state: "enabled"
             permanent: true
             offline: true
-          loop: "{{ service_zigbee2mqtt_firewall_zones|default([]) }}"
+          loop: "{{ service_zigbee2mqtt_firewall_zones | default([]) }}"
           retries: 3
           delay: 5
 

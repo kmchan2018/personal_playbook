@@ -13,7 +13,7 @@
   tasks:
 
     - name: "Setup Steam"
-      when: "software_steam_enabled|default(false)"
+      when: "software_steam_enabled | default(false)"
       block:
 
         - name: "Setup Steam: Create Application Specific Directories for Home Directory Template"
@@ -53,11 +53,11 @@
         - name: "Setup Steam: Enable Access to Secondary Game Directories"
           ansible.builtin.shell:
             cmd: "flatpak override --filesystem {{ item }} com.valvesoftware.Steam"
-          loop: "{{ software_steam_directories|default([]) }}"
+          loop: "{{ software_steam_directories | default([]) }}"
 
         - name: "Setup Steam: Enable Access to Secondary Game Directories for Protontricks"
           ansible.builtin.shell:
             cmd: "flatpak override --filesystem {{ item }} com.github.Matoking.protontricks"
-          loop: "{{ software_steam_directories|default([]) }}"
+          loop: "{{ software_steam_directories | default([]) }}"
 
 

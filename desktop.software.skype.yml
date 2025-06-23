@@ -12,7 +12,7 @@
   tasks:
 
     - name: "Setup Skype"
-      when: "software_skype_enabled|default(false)"
+      when: "software_skype_enabled | default(false)"
       block:
 
         - name: "Setup Skype: Install Skype from Flatpak"

@@ -12,7 +12,7 @@
   tasks:
 
     - name: "Setup Libvirt"
-      when: "service_libvirt_enabled|default(false)"
+      when: "service_libvirt_enabled | default(false)"
       block:
 
         - name: "Setup Libvirt: Install Libvirt and Qemu from Distribution"

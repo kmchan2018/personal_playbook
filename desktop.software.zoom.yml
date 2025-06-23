@@ -12,7 +12,7 @@
   tasks:
 
     - name: "Setup Zoom"
-      when: "software_zoom_enabled|default(false)"
+      when: "software_zoom_enabled | default(false)"
       block:
 
         - name: "Setup Zoom: Install Zoom from Flatpak"

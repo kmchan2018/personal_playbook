@@ -28,16 +28,16 @@
   tasks:
 
     - name: "Setup Looking Glass"
-      when: "software_looking_glass_enabled|default(false)"
+      when: "software_looking_glass_enabled | default(false)"
       block:
 
         - name: "Setup Looking Glass: Create Required Directories"
           ansible.builtin.file:
             dest: "{{ item.name }}"
             state: "directory"
-            owner: "{{ item.owner|default('root') }}"
-            group: "{{ item.group|default('root') }}"
-            mode: "{{ item.mode|default('0755') }}"
+            owner: "{{ item.owner | default('root') }}"
+            group: "{{ item.group | default('root') }}"
+            mode: "{{ item.mode | default('0755') }}"
           loop:
             - { name: "/opt/packages" }
             - { name: "/opt/packages/projects" }
@@ -49,17 +49,17 @@
           ansible.builtin.template:
             dest: "/opt/packages/projects/looking-glass/build.sh"
             src: "{{ playbook_dir }}/packages/looking-glass/build.sh.j2"
-            owner: "{{ item.owner|default('root') }}"
-            group: "{{ item.group|default('root') }}"
-            mode: "{{ item.mode|default('0755') }}"
+            owner: "{{ item.owner | default('root') }}"
+            group: "{{ item.group | default('root') }}"
+            mode: "{{ item.mode | default('0755') }}"
 
         - name: "Setup Looking Glass: Upload Required Files to Remote Host"
           ansible.builtin.copy:
             dest: "/opt/packages/projects/looking-glass/{{ item.name }}"
             src: "{{ playbook_dir }}/packages/looking-glass/{{ item.name }}"
-            owner: "{{ item.owner|default('root') }}"
-            group: "{{ item.group|default('root') }}"
-            mode: "{{ item.mode|default('0644') }}"
+            owner: "{{ item.owner | default('root') }}"
+            group: "{{ item.group | default('root') }}"
+            mode: "{{ item.mode | default('0644') }}"
           loop:
             - { name: "looking-glass.spec" }
 
@@ -84,7 +84,7 @@
 
         - name: "Setup Looking Glass: Install Binary Package(s)"
           ansible.builtin.dnf:
-            name: "{{ (['/opt/packages/rpms/'])|product(software_looking_glass_main_rpms)|map('join','/') }}"
+            name: "{{ (['/opt/packages/rpms/']) | product(software_looking_glass_main_rpms) | map('join', '/') }}"
             state: "latest"
             disable_gpg_check: true
 

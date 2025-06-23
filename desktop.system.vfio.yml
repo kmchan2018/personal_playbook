@@ -44,6 +44,6 @@
     - name: "Configure Virtual Function IO: Enable ACS Override in Kernel Command Line"
       ansible.builtin.shell:
         cmd: "grubby --update-kernel=ALL --args=pcie_acs_override={{ system_vfio_acs_override }}"
-      when: "system_vfio_acs_override|default('') != ''"
+      when: "system_vfio_acs_override | default('') != ''"
 
 

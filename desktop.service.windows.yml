@@ -52,7 +52,7 @@
   tasks:
 
     - name: "Setup Windows Virtual Machine"
-      when: "service_windows_enabled|default(false)"
+      when: "service_windows_enabled | default(false)"
       block:
 
         - name: "Setup Windows Virtual Machine: Create Dedicated Group for the Virtual Machine"
@@ -65,9 +65,9 @@
           ansible.builtin.file:
             dest: "{{ item.path }}"
             state: "directory"
-            owner: "{{ item.owner|default('root') }}"
-            group: "{{ item.group|default('root') }}"
-            mode: "{{ item.mode|default('0755') }}"
+            owner: "{{ item.owner | default('root') }}"
+            group: "{{ item.group | default('root') }}"
+            mode: "{{ item.mode | default('0755') }}"
           loop:
             - { path: "/etc/libvirt/hooks" }
             - { path: "/etc/libvirt/hooks/qemu.d" }
@@ -78,9 +78,9 @@
           ansible.builtin.template:
             dest: "{{ item.path }}"
             src: "{{ playbook_dir }}/files/desktop/{{ item.path }}.j2"
-            owner: "{{ item.owner|default('root') }}"
-            group: "{{ item.group|default('root') }}"
-            mode: "{{ item.mode|default('0644') }}"
+            owner: "{{ item.owner | default('root') }}"
+            group: "{{ item.group | default('root') }}"
+            mode: "{{ item.mode | default('0644') }}"
           loop:
             - { path: "/etc/libvirt/hooks/qemu.d/windows", mode: "0755" }
             - { path: "/etc/polkit-1/rules.d/10-windows.rules", mode: "0644" }

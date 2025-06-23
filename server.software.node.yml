@@ -12,7 +12,7 @@
   tasks:
 
     - name: "Setup Node Runtime"
-      when: "software_node_enabled|default(false)"
+      when: "software_node_enabled | default(false)"
       block:
 
         - name: "Setup Node Runtime: Install Node from Distribution"

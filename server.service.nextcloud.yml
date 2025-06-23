@@ -27,8 +27,8 @@
       nextcloud_trusted_domains: "nextcloud.kmchan3.space"
 
     service_nextcloud_secrets:
-      postgres_password: "{{ service_nextcloud_vault.postgres_password|mandatory }}"
-      nextcloud_admin_password: "{{ service_nextcloud_vault.nextcloud_admin_password|mandatory }}"
+      postgres_password: "{{ service_nextcloud_vault.postgres_password | mandatory }}"
+      nextcloud_admin_password: "{{ service_nextcloud_vault.nextcloud_admin_password | mandatory }}"
 
     service_nextcloud_apps:
       - "bookmarks"
@@ -58,14 +58,14 @@
     service_nextcloud_user_oidc:
       provider_id: "authelia"
       client_id: "nextcloud"
-      client_secret: "{{ service_nextcloud_vault.oidc_client_secret.plain|mandatory }}"
+      client_secret: "{{ service_nextcloud_vault.oidc_client_secret.plain | mandatory }}"
       discovery_url: "https://auth.kmchan3.space/.well-known/openid-configuration"
       scope: "openid email profile"
 
     service_nextcloud_authelia_integration:
       client_id: 'nextcloud'
       client_name: 'NextCloud'
-      client_secret: "{{ service_nextcloud_vault.oidc_client_secret.digest|mandatory }}"
+      client_secret: "{{ service_nextcloud_vault.oidc_client_secret.digest | mandatory }}"
       public: false
       authorization_policy: 'one_factor'
       require_pkce: true
@@ -88,7 +88,7 @@
   tasks:
 
     - name: "Setup Nextcloud"
-      when: "service_nextcloud_enabled|default(false)"
+      when: "service_nextcloud_enabled | default(false)"
       block:
 
         - name: "Setup Nextcloud Service: Load Secrets"
@@ -164,7 +164,7 @@
             owner: "nextcloud"
             group: "nextcloud"
             mode: "0600"
-          loop: "{{ service_nextcloud_secrets|default({})|dict2items|map(attribute='key') }}"
+          loop: "{{ service_nextcloud_secrets | default({}) | dict2items | map(attribute='key') }}"
 
         - name: "Setup Nextcloud Service: Install Hook Files"
           ansible.builtin.copy:
@@ -192,7 +192,7 @@
                 title: "Nextcloud"
                 requires: [ "postgresql.service", "nextcloud-redis.service" ]
                 container:
-                  image: "docker.io/library/nextcloud:{{ service_nextcloud_version|mandatory }}-fpm"
+                  image: "docker.io/library/nextcloud:{{ service_nextcloud_version | mandatory }}-fpm"
                   environment:
                     - "TZ={{ service_nextcloud_timezone }}"
                     - "NEXTCLOUD_DATA_DIR=/data"
@@ -206,8 +206,8 @@
                     - "NEXTCLOUD_ADMIN_PASSWORD_FILE=/config/secrets/nextcloud_admin_password"
                     - "NEXTCLOUD_INIT_HTACCESS=1"
                     - "NEXTCLOUD_TRUSTED_DOMAINS=nextcloud.kmchan3.space"
-                  uidmap: [ "0:0:1", "33:{{ service_nextcloud_user.uid}}:1" ]
-                  gidmap: [ "0:0:1", "33:{{ service_nextcloud_group.gid}}:1" ]
+                  uidmap: [ "0:0:1", "33:{{ service_nextcloud_user.uid }}:1" ]
+                  gidmap: [ "0:0:1", "33:{{ service_nextcloud_group.gid }}:1" ]
                   volumes:
                     - "/etc/nextcloud:/config:ro,nodev,noexec,nosuid,z"
                     - "/var/lib/caddy/nextcloud:/var/www/html:rw,nodev,nosuid,z"
@@ -268,8 +268,8 @@
                   image: "docker.io/library/redis:latest"
                   user: "{{ service_nextcloud_user.uid }}"
                   group: "{{ service_nextcloud_group.gid }}"
-                  uidmap: [ "0:65534:1", "{{ service_nextcloud_user.uid }}:{{ service_nextcloud_user.uid}}:1" ]
-                  gidmap: [ "0:65534:1", "{{ service_nextcloud_group.gid }}:{{ service_nextcloud_group.gid}}:1" ]
+                  uidmap: [ "0:65534:1", "{{ service_nextcloud_user.uid }}:{{ service_nextcloud_user.uid }}:1" ]
+                  gidmap: [ "0:65534:1", "{{ service_nextcloud_group.gid }}:{{ service_nextcloud_group.gid }}:1" ]
                   volumes: "/var/lib/nextcloud/redis:/data:rw,nodev,noexec,nosuid,z"
                   networks: [ "nextcloud.network" ]
                   auto_update: "local"
@@ -302,7 +302,7 @@
           ansible.builtin.blockinfile:
             dest: "/etc/authelia/oidc_clients.yml"
             state: "present"
-            block: "      - {{ service_nextcloud_authelia_integration|ansible.builtin.to_json }}"
+            block: "      - {{ service_nextcloud_authelia_integration | ansible.builtin.to_json }}"
             marker: "# {mark} NEXTCLOUD OPENID CONNECT CONFIG"
             insertbefore: "^# END CLIENT LIST$"
 

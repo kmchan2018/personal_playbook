@@ -15,7 +15,7 @@
   tasks:
 
     - name: "Setup DDClient Service"
-      when: "service_ddclient_enabled|default(false)"
+      when: "service_ddclient_enabled | default(false)"
       block:
 
         - name: "Setup DDClient Service: Load Namecheap Secrets"

@@ -12,7 +12,7 @@
   tasks:
 
     - name: "Setup Firejail"
-      when: "system_firejail_enabled|default(false)"
+      when: "system_firejail_enabled | default(false)"
       block:
 
         - name: "Setup Firejail: Install Firejail from Distribution"
@@ -24,9 +24,9 @@
           ansible.builtin.template:
             dest: "{{ item.path }}"
             src: "{{ playbook_dir }}/files/desktop/{{ item.path }}.j2"
-            owner: "{{ item.owner|default('root') }}"
-            group: "{{ item.group|default('root') }}"
-            mode: "{{ item.mode|default('0644') }}"
+            owner: "{{ item.owner | default('root') }}"
+            group: "{{ item.group | default('root') }}"
+            mode: "{{ item.mode | default('0644') }}"
           loop:
             - { path: "/etc/firejail/allow-input-method.inc" }
             - { path: "/etc/firejail/allow-file-manager-control.inc" }

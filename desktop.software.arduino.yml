@@ -13,7 +13,7 @@
   tasks:
 
     - name: "Setup Arduino"
-      when: "software_arduino_enabled|default(false)"
+      when: "software_arduino_enabled | default(false)"
       block:
 
         - name: "Setup Arduion Development Tools: Install Arduino IDE from Flatpak"
@@ -26,6 +26,6 @@
             name: "{{ item }}"
             groups: "dialout"
             append: true
-          loop: "{{ software_arduino_users|default([]) }}"
+          loop: "{{ software_arduino_users | default([]) }}"
 
 

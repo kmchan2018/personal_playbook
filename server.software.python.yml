@@ -12,7 +12,7 @@
   tasks:
 
     - name: "Setup Python Runtime"
-      when: "software_python_enabled|default(false)"
+      when: "software_python_enabled | default(false)"
       block:
 
         - name: "Setup Python Runtime: Install Python from Distribution"

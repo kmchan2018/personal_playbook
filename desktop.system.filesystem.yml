@@ -60,23 +60,23 @@
       ansible.builtin.file:
         dest: "{{ item.mountpoint }}"
         state: "directory"
-      loop: "{{ system_filesystem_mounts|default([]) }}"
+      loop: "{{ system_filesystem_mounts | default([]) }}"
 
     - name: "Configure Filesystem Support: Update Fstab for Extra Mount Points"
       ansible.builtin.blockinfile:
         dest: "/etc/fstab"
         block: |
-          {% for mount in system_filesystem_mounts|default([]) %}
+          {% for mount in system_filesystem_mounts | default([]) %}
           {% set fd = 1 -%}
           {%- set fc = 2 -%}
-          {%- if mount.filesystem|default('ext4') in [ 'cifs', 'fuse', 'nfs', 'overlay', 'smbfs', 'tmpfs' ] -%}
+          {%- if mount.filesystem | default('ext4') in ['cifs', 'fuse', 'nfs', 'overlay', 'smbfs', 'tmpfs'] -%}
           {%- set fd = 0 -%}
           {%- set fc = 0 -%}
           {%- elif '_netdev' in mount.options -%}
           {%- set fd = 0 -%}
           {%- set fc = 0 -%}
           {%- endif -%}
-          {{ mount.device }} {{ mount.mountpoint }} {{ mount.filesystem|default('ext4') }} {{ mount.options|default('default') }} {{ mount.dump|default(fd) }} {{ mount.check|default(fc) }}
+          {{ mount.device }} {{ mount.mountpoint }} {{ mount.filesystem | default('ext4') }} {{ mount.options | default('default') }} {{ mount.dump | default(fd) }} {{ mount.check | default(fc) }}
           {% endfor %}
         prepend_newline: true
         append_newline : true
