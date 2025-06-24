@@ -34,6 +34,7 @@
         option: "enable-reflector"
         value: "yes"
         no_extra_spaces: true
+        create: false
 
     - name: "Setup Avahi: Enable Avahi on Upstream Interface"
       ansible.builtin.lineinfile:

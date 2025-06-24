@@ -9,8 +9,6 @@ desktop.software.lutris.yml yaml[line-length]
 desktop.software.steam.yml no-changed-when
 desktop.software.steam.yml yaml[line-length]
 desktop.software.yml name[play]
-desktop.system.dnf.yml risky-file-permissions
-desktop.system.filesystem.yml risky-file-permissions
 desktop.system.filesystem.yml yaml[line-length]
 desktop.system.networkd.yml var-naming[no-reserved]
 desktop.system.vfio.yml no-changed-when
@@ -22,13 +20,9 @@ server.service.postgresql.yml yaml[line-length]
 server.service.yml name[play]
 server.service.zigbee2mqtt.yml yaml[line-length]
 server.software.yml name[play]
-server.system.avahi.yml risky-file-permissions
-server.system.dnf.yml risky-file-permissions
-server.system.filesystem.yml risky-file-permissions
 server.system.filesystem.yml yaml[line-length]
 server.system.networkd.yml var-naming[no-reserved]
 server.system.portknock.yml no-changed-when
-server.system.portknock.yml risky-file-permissions
 server.system.portknock.yml yaml[line-length]
 server.system.yml name[play]
 util.quadlet.yml literal-compare

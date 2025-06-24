@@ -61,6 +61,8 @@
         dest: "{{ item.mountpoint }}"
         state: "directory"
       loop: "{{ system_filesystem_mounts | default([]) }}"
+      tags:
+        - "skip_ansible_lint"
 
     - name: "Configure Filesystem Support: Update Fstab for Extra Mount Points"
       ansible.builtin.blockinfile:
@@ -83,6 +85,6 @@
         owner: "root"
         group: "root"
         mode: "0644"
-        create: true
+        create: false
 
 

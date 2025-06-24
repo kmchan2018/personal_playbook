@@ -23,6 +23,7 @@
         section: "main"
         option: "defaultyes"
         value: "True"
+        create: false
 
     - name: "Setup DNF: Enable Fastest Mirror"
       community.general.ini_file:
@@ -30,6 +31,7 @@
         section: "main"
         option: "fastestmirror"
         value: "True"
+        create: false
 
     - name: "Setup DNF: Cache Downloaded Files"
       community.general.ini_file:
@@ -37,6 +39,7 @@
         section: "main"
         option: "keepcache"
         value: "True"
+        create: false
 
     - name: "Setup DNF: Increase Maximum Number of Parallel Downloads"
       community.general.ini_file:
@@ -44,5 +47,6 @@
         section: "main"
         option: "max_parallel_downloads"
         value: "10"
+        create: false
 
 
