@@ -93,7 +93,7 @@
             - { path: "/opt/windows/bin/windows-viewer", mode: "0755" }
 
         - name: "Setup Windows Virtual Machine: Create Disk Images"
-          ansible.builtin.shell:
+          ansible.builtin.command:
             cmd: "qemu-img create -f raw -o preallocation=falloc {{ service_windows_image_path }} {{ service_windows_image_size }}{{ service_windows_image_unit }}"
             creates: "{{ service_windows_image_path }}"
 

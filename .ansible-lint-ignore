@@ -1,15 +1,11 @@
 # This file contains ignores rule violations for ansible-lint
 desktop.service.mosquitto.yml yaml[line-length]
-desktop.service.windows.yml command-instead-of-shell
 desktop.service.windows.yml yaml[line-length]
 desktop.service.yml name[play]
-desktop.software.console.yml command-instead-of-shell
 desktop.software.console.yml no-changed-when
 desktop.software.looking_glass.yml yaml[line-length]
-desktop.software.lutris.yml command-instead-of-shell
 desktop.software.lutris.yml no-changed-when
 desktop.software.lutris.yml yaml[line-length]
-desktop.software.steam.yml command-instead-of-shell
 desktop.software.steam.yml no-changed-when
 desktop.software.steam.yml yaml[line-length]
 desktop.software.yml name[play]
@@ -17,9 +13,7 @@ desktop.system.dnf.yml risky-file-permissions
 desktop.system.filesystem.yml risky-file-permissions
 desktop.system.filesystem.yml yaml[line-length]
 desktop.system.networkd.yml var-naming[no-reserved]
-desktop.system.vfio.yml command-instead-of-shell
 desktop.system.vfio.yml no-changed-when
-desktop.system.video.yml command-instead-of-shell
 desktop.system.video.yml no-changed-when
 desktop.system.yml name[play]
 server.service.it_tools.yml yaml[line-length]

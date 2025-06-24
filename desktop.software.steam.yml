@@ -43,20 +43,20 @@
             state: "latest"
 
         - name: "Setup Steam: Enable Access to Offload Scripts"
-          ansible.builtin.shell:
+          ansible.builtin.command:
             cmd: "flatpak override --filesystem /opt/video:ro com.valvesoftware.Steam"
 
         - name: "Setup Steam: Enable Access to Application Specific Directories under Home"
-          ansible.builtin.shell:
+          ansible.builtin.command:
             cmd: "flatpak override --nofilesystem xdg-pictures --nofilesystem xdg-music --filesystem xdg-pictures/Steam --filesystem xdg-music/Steam com.valvesoftware.Steam"
 
         - name: "Setup Steam: Enable Access to Secondary Game Directories"
-          ansible.builtin.shell:
+          ansible.builtin.command:
             cmd: "flatpak override --filesystem {{ item }} com.valvesoftware.Steam"
           loop: "{{ software_steam_directories | default([]) }}"
 
         - name: "Setup Steam: Enable Access to Secondary Game Directories for Protontricks"
-          ansible.builtin.shell:
+          ansible.builtin.command:
             cmd: "flatpak override --filesystem {{ item }} com.github.Matoking.protontricks"
           loop: "{{ software_steam_directories | default([]) }}"
 

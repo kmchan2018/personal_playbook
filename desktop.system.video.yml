@@ -34,11 +34,11 @@
         manager: "rpm"
 
     - name: "Configure Video Cards: Install Mesa VAAPI Drivers from RPM Fusion"
-      ansible.builtin.shell:
+      ansible.builtin.command:
         cmd: "dnf swap -y --allowerasing mesa-va-drivers mesa-va-drivers-freeworld"
 
     - name: "Configure Video Cards: Install Mesa VAAPI Drivers from RPM Fusioni (i686)"
-      ansible.builtin.shell:
+      ansible.builtin.command:
         cmd: "dnf swap -y --allowerasing mesa-va-drivers.i686 mesa-va-drivers-freeworld.i686"
       when: "ansible_facts.packages['mesa-dri-drivers'] is defined and 'i686' in ansible_facts.packages['mesa-dri-drivers'] | map(attribute='arch')"
 

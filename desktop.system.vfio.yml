@@ -28,21 +28,21 @@
         mode: "0644"
 
     - name: "Configure Virtual Function IO: Enable IOMMU Support in Kernel Command Line"
-      ansible.builtin.shell:
+      ansible.builtin.command:
         cmd: "grubby --update-kernel=ALL --args=iommu=pt"
 
     - name: "Configure Virtual Function IO: Enable Intel IOMMU Support in Kernel Command Line"
-      ansible.builtin.shell:
+      ansible.builtin.command:
         cmd: "grubby --update-kernel=ALL --args=intel_iommu=on"
       when: "'GenuineIntel' in ansible_processor"
 
     - name: "Configure Virtual Function IO: Enable AMD IOMMU Support in Kernel Command Line"
-      ansible.builtin.shell:
+      ansible.builtin.command:
         cmd: "grubby --update-kernel=ALL --args=amd_iommu=on"
       when: "'AuthenticAMD' in ansible_processor"
 
     - name: "Configure Virtual Function IO: Enable ACS Override in Kernel Command Line"
-      ansible.builtin.shell:
+      ansible.builtin.command:
         cmd: "grubby --update-kernel=ALL --args=pcie_acs_override={{ system_vfio_acs_override }}"
       when: "system_vfio_acs_override | default('') != ''"
 

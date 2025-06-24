@@ -61,7 +61,7 @@
             state: "latest"
 
         - name: "Setup Console Software: Install FFMPEG from RPM Fusion"
-          ansible.builtin.shell:
+          ansible.builtin.command:
             cmd: "dnf swap --allowerasing -y ffmpeg-free ffmpeg"
 
 
