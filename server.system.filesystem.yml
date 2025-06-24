@@ -67,7 +67,7 @@
           {{ mount.device }} {{ mount.mountpoint }} {{ mount.filesystem | default('ext4') }} {{ mount.options | default('default') }} {{ mount.dump | default(fd) }} {{ mount.check | default(fc) }}
           {% endfor %}
         prepend_newline: true
-        append_newline : true
+        append_newline: true
         owner: "root"
         group: "root"
         mode: "0644"

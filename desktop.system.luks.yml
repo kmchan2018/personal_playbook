@@ -29,7 +29,7 @@
           {{ device.volume }} {{ device.device }} {{ device.keyfile | default('none') }} {{ device.options | default('') }}
           {% endfor %}
         prepend_newline: true
-        append_newline : true
+        append_newline: true
         owner: "root"
         group: "root"
         mode: "0600"

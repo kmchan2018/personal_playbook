@@ -66,7 +66,7 @@
             group: "{{ item.group | default('root') }}"
             mode: "{{ item.mode | default('644') }}"
           loop:
-            - { name: "/etc/nftables/portknock/whitelist.gawk"  }
+            - { name: "/etc/nftables/portknock/whitelist.gawk" }
 
         - name: "Setup Port Knocking: Check Usability of IP Assignment Files"
           ansible.builtin.find:
