@@ -1,13 +1,13 @@
 
 
-- name: "{{ util_task_prefix }}: Read Package List"
+- name: "{{ util_task_prefix }}: Read Package List" # noqa: name[template]
   ansible.builtin.package_facts:
     manager: "rpm"
 
-- name: "{{ util_task_prefix }}: Read Service List"
+- name: "{{ util_task_prefix }}: Read Service List" # noqa: name[template]
   ansible.builtin.service_facts:
 
-- name: "{{ util_task_prefix }}: Install Podman Network Quadlets"
+- name: "{{ util_task_prefix }}: Install Podman Network Quadlets" # noqa: name[template]
   ansible.builtin.template:
     dest: "/etc/containers/systemd/{{ item }}.network"
     src: "{{ playbook_dir }}/files/util/etc/containers/systemd/quadlet.network.j2"
@@ -16,7 +16,7 @@
     mode: "0644"
   loop: "{{ util_podman_quadlet_networks | default({}) | dict2items | map(attribute='key') }}"
 
-- name: "{{ util_task_prefix }}: Install Podman Container Quadlets"
+- name: "{{ util_task_prefix }}: Install Podman Container Quadlets" # noqa: name[template]
   ansible.builtin.template:
     dest: "/etc/containers/systemd/{{ item }}.container"
     src: "{{ playbook_dir }}/files/util/etc/containers/systemd/quadlet.container.j2"
@@ -25,7 +25,7 @@
     mode: "0644"
   loop: "{{ util_podman_quadlet_containers | default({}) | dict2items | map(attribute='key') }}"
 
-- name: "{{ util_task_prefix }}: Insert Podman Network Firewall Rules"
+- name: "{{ util_task_prefix }}: Insert Podman Network Firewall Rules" # noqa: name[template]
   ansible.builtin.template:
     dest: "/etc/nftables/podman/includes/{{ util_file_basename }}.nft"
     src: "{{ playbook_dir }}/files/util/etc/nftables/podman/includes/quadlet.nft.j2"
@@ -44,7 +44,7 @@
 # configuration file is added to unmanage these interfaces.
 #
 
-- name: "{{ util_task_prefix }}: Setup Network Manager for Podman Networks"
+- name: "{{ util_task_prefix }}: Setup Network Manager for Podman Networks" # noqa: name[template]
   ansible.builtin.template:
     dest: "/etc/NetworkManager/conf.d/{{ util_file_basename }}.conf"
     src: "{{ playbook_dir }}/files/util/etc/NetworkManager/conf.d/quadlet.conf.j2"
@@ -77,7 +77,7 @@
 # https://github.com/containers/netavark/issues/1055
 #
 
-- name: "{{ util_task_prefix }}: Assign Internal Podman Networks to Custom Firewalld Zone"
+- name: "{{ util_task_prefix }}: Assign Internal Podman Networks to Custom Firewalld Zone" # noqa: name[template]
   ansible.posix.firewalld:
     zone: "podman"
     interface: "{{ item }}"
@@ -88,17 +88,17 @@
     - "ansible_facts.packages['firewalld'] is defined"
     - "ansible_facts.services['firewalld.service'] is defined"
     - "ansible_facts.services['firewalld.service'].status == 'enabled'"
-    - "util_podman_quadlet_networks[item].network.internal == true"
+    - "util_podman_quadlet_networks[item].network.internal"
 
 #
 # Depending on its configuration, Avahi daemon may attempt to forward mDNS messages
 # to internal podman networks. This is useless and not desirable.
 #
 
-- name: "{{ util_task_prefix }}: Disable Reflector Support for Internal Podman Networks"
+- name: "{{ util_task_prefix }}: Disable Reflector Support for Internal Podman Networks" # noqa: name[template]
   block:
 
-    - name: "{{ util_task_prefix }}: Disable Reflector Support for Internal Podman Networks [1]"
+    - name: "{{ util_task_prefix }}: Disable Reflector Support for Internal Podman Networks [1]" # noqa: name[template]
       ansible.builtin.lineinfile:
         path: "/etc/avahi/avahi-daemon.conf"
         create: false
@@ -114,7 +114,7 @@
         - "ansible_facts.services['avahi-daemon.service'].status == 'enabled'"
       loop: "{{ util_podman_quadlet_networks | default({}) | dict2items | map(attribute='key') }}"
 
-    - name: "{{ util_task_prefix }}: Disable Reflector Support for Internal Podman Networks [2]"
+    - name: "{{ util_task_prefix }}: Disable Reflector Support for Internal Podman Networks [2]" # noqa: name[template]
       ansible.builtin.lineinfile:
         path: "/etc/avahi/avahi-daemon.conf"
         create: false
@@ -130,7 +130,7 @@
         - "ansible_facts.services['avahi-daemon.service'].status == 'enabled'"
       loop: "{{ util_podman_quadlet_networks | default({}) | dict2items | map(attribute='key') }}"
 
-    - name: "{{ util_task_prefix }}: Disable Reflector Support for Internal Podman Networks [3]"
+    - name: "{{ util_task_prefix }}: Disable Reflector Support for Internal Podman Networks [3]" # noqa: name[template]
       ansible.builtin.lineinfile:
         path: "/etc/avahi/avahi-daemon.conf"
         create: false

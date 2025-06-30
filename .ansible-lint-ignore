@@ -18,5 +18,3 @@ server.system.filesystem.yml yaml[line-length]
 server.system.networkd.yml var-naming[no-reserved]
 server.system.portknock.yml no-changed-when
 server.system.yml name[play]
-util.quadlet.yml literal-compare
-util.quadlet.yml name[template]
