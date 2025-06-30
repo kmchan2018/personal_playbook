@@ -48,7 +48,13 @@
 
         - name: "Setup Steam: Enable Access to Application Specific Directories under Home"
           ansible.builtin.command:
-            cmd: "flatpak override --nofilesystem xdg-pictures --nofilesystem xdg-music --filesystem xdg-pictures/Steam --filesystem xdg-music/Steam com.valvesoftware.Steam"
+            cmd: >-
+              flatpak override
+              --nofilesystem xdg-pictures
+              --nofilesystem xdg-music
+              --filesystem xdg-pictures/Steam
+              --filesystem xdg-music/Steam
+              com.valvesoftware.Steam
 
         - name: "Setup Steam: Enable Access to Secondary Game Directories"
           ansible.builtin.command:

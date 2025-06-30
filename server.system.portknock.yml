@@ -133,14 +133,20 @@
 
         - name: "Setup Port Knocking: Rebuild Whitelist from IP Assignment File [1]"
           ansible.builtin.command:
-            cmd: "bash -c 'cat delegated-*-extended-latest | gawk -f whitelist.gawk REGION={{ item[0] }} FAMILY={{ item[1] }} > whitelist-{{ item[0] }}-{{ item[1] }}.nft'"
+            cmd: >-
+              bash -c 'cat delegated-*-extended-latest |
+              gawk -f whitelist.gawk REGION={{ item[0] }} FAMILY={{ item[1] }} >
+              whitelist-{{ item[0] }}-{{ item[1] }}.nft'
             chdir: "/etc/nftables/portknock"
           loop: "{{ system_portknock_whitelist.locations | default([]) | ansible.builtin.product(['ipv4', 'ipv6']) }}"
           when: "system_portknock_find_result.files | length < 5"
 
         - name: "Setup Port Knocking: Rebuild Whitelist from IP Assignment File [2]"
           ansible.builtin.command:
-            cmd: "bash -c 'cat delegated-*-extended-latest | gawk -f whitelist.gawk REGION={{ item[0] }} FAMILY={{ item[1] }} > whitelist-{{ item[0] }}-{{ item[1] }}.nft'"
+            cmd: >-
+              bash -c 'cat delegated-*-extended-latest |
+              gawk -f whitelist.gawk REGION={{ item[0] }} FAMILY={{ item[1] }} >
+              whitelist-{{ item[0] }}-{{ item[1] }}.nft'
             chdir: "/etc/nftables/portknock"
             creates: "whitelist-{{ item[0] }}-{{ item[1] }}.nft"
           loop: "{{ system_portknock_whitelist.locations | default([]) | ansible.builtin.product(['ipv4', 'ipv6']) }}"

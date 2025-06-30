@@ -94,7 +94,10 @@
 
         - name: "Setup Windows Virtual Machine: Create Disk Images"
           ansible.builtin.command:
-            cmd: "qemu-img create -f raw -o preallocation=falloc {{ service_windows_image_path }} {{ service_windows_image_size }}{{ service_windows_image_unit }}"
+            cmd: >-
+              qemu-img create -f raw -o preallocation=falloc
+              {{ service_windows_image_path }}
+              {{ service_windows_image_size }}{{ service_windows_image_unit }}
             creates: "{{ service_windows_image_path }}"
 
         - name: "Setup Windows Virtual Machine: Define Libvirt Virtual Machine"

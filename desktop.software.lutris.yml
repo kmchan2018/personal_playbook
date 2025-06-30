@@ -38,7 +38,14 @@
 
         - name: "Setup Lutris: Enable Access to Application Specific Directories under Home"
           ansible.builtin.command:
-            cmd: "flatpak override --nofilesystem home --nofilesystem /media --nofilesystem /run/media --nofilesystem xdg-data/flatpak --filesystem xdg-pictures/Lutris --filesystem xdg-music/Lutris net.lutris.Lutris"
+            cmd: >-
+              flatpak override
+              --nofilesystem home
+              --nofilesystem /media
+              --nofilesystem /run/media
+              --nofilesystem xdg-data/flatpak
+              --filesystem xdg-pictures/Lutris
+              --filesystem xdg-music/Lutris net.lutris.Lutris
 
         - name: "Setup Lutris: Enable Access to Secondary Game Directories"
           ansible.builtin.command:

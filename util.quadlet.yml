@@ -33,7 +33,10 @@
     group: "root"
     mode: "0644"
   when:
-    - "util_podman_quadlet_networks | default({}) | dict2items | map(attribute='value') | map(attribute='network') | map(attribute='internal',default=False) | reject('false') | length > 0"
+    - "util_podman_quadlet_networks | default({}) | dict2items |
+         map(attribute='value') | map(attribute='network') |
+         map(attribute='internal',default=False) | reject('false') |
+         length > 0"
 
 #
 # Normally, network manager will try to mange all interfaces it can find, including

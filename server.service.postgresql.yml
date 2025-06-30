@@ -92,7 +92,12 @@
                     PGDATA: "/var/lib/postgresql/{{ service_postgresql_version }}"
                     POSTGRES_USER: "postgres"
                     POSTGRES_PASSWORD_FILE: "/var/lib/postgresql/password"
-                    POSTGRES_INITDB_ARGS: "-E UTF8 --locale en_US.UTF-8 -c timezone={{ service_postgresql_timezone }} -c log_destination=stderr -c log_timezone={{ service_postgresql_timezone }}{% for name, value in (service_postgresql_options | default({})).items() %} -c {{ name }}={{ value }}{% endfor %}"
+                    POSTGRES_INITDB_ARGS: >-
+                      -E UTF8 --locale en_US.UTF-8
+                      -c timezone={{ service_postgresql_timezone }}
+                      -c log_destination=stderr
+                      -c log_timezone={{ service_postgresql_timezone }}
+                      {% for name, value in (service_postgresql_options | default({})).items() %} -c {{ name }}={{ value }}{% endfor %}
                   user: 999
                   group: 999
                   uidmap: [ "0:65534:1", "999:{{ service_postgresql_user.uid }}:1" ]
