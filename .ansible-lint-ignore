@@ -8,7 +8,6 @@ desktop.software.steam.yml no-changed-when
 desktop.software.yml name[play]
 desktop.system.filesystem.yml yaml[line-length]
 desktop.system.networkd.yml var-naming[no-reserved]
-desktop.system.vfio.yml no-changed-when
 desktop.system.video.yml no-changed-when
 desktop.system.yml name[play]
 server.service.mosquitto.yml yaml[line-length]

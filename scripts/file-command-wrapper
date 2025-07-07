@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+
+import sys
+import os
+import stat
+import argparse
+import subprocess
+import hashlib
+
+#
+# Program Setup
+#
+
+progname = 'file-command-wrapper'
+description = "Execute the given command and monitor the specified file(s) for changes."
+
+parser = argparse.ArgumentParser(prog=progname, description=description, formatter_class=argparse.RawTextHelpFormatter)
+parser.add_argument('--file', help='file to be monitored', action='append')
+parser.add_argument('command', nargs='+', help='command to execute')
+
+arguments = parser.parse_args()
+command = arguments.command
+before = []
+after = []
+
+#
+# Path Snapshot Generation
+#
+
+def snapshot(path, threshold=65536):
+    try:
+        entry = os.lstat(path)
+        context = snapshot_selinux(path)
+        size = entry.st_size
+        owner = entry.st_uid
+        group = entry.st_gid
+        mode = stat.S_IMODE(entry.st_mode)
+        if stat.S_ISREG(entry.st_mode):
+            with open(path, 'rb') as handle:
+                if size > threshold:
+                    return (path, 'file/hash', size, owner, group, mode, context, hashlib.file_digest(handle, "sha256"))
+                else:
+                    return (path, 'file', size, owner, group, mode, context, handle.read(-1))
+        elif stat.S_ISDIR(entry.st_mode):
+           content = { entry.name: snapshot(entry.path, threshold=threshold) for entry in os.scandir(path) }
+           return (path, 'directory', 0, owner, group, mode, context, content)
+        elif stat.S_ISLINK(entry.st_mode):
+            return (path, 'symlink', size, owner, group, mode, context. os.readlink(path))
+        elif stat.S_ISFIFO(entry.st_mode):
+            return (path, 'fifo', size, owner, group, mode, context)
+        elif stat.S_ISSOCK(entry.st_mode):
+            return (path, 'socket', size, owner, group, mode, context)
+        else:
+            raise Exception(f'unsupported file system entry at {path}')
+    except FileNotFoundError:
+        return (path, 'none')
+    except PermissionError:
+        raise Exception(f'permission error occurs when reading {path}')
+    except BaseException as e:
+        raise Exception(f'unknown error occurs when reading {path}: {e}')
+
+def snapshot_selinux(path):
+    return None
+
+#
+# SELinux Support Enablement
+#
+
+try:
+    import selinux
+    if selinux.is_selinux_enabled() == 1:
+        def snapshot_selinux(path):
+            return selinux.lgetfilecon_raw(path)
+except:
+    pass
+
+#
+# Main Program
+#
+
+try:
+    before = [ snapshot(path) for path in arguments.file ]
+    process = subprocess.run(command)
+    after = [ snapshot(path) for path in arguments.file ]
+    if before != after:
+        print(f'{progname}: changes detected', file=sys.stderr)
+    else:
+        print(f'{progname}: changes NOT detected', file=sys.stderr)
+    sys.exit(process.returncode)
+except Exception as e:
+    print(f'{progname}: {e}', file=sys.stderr)
+    sys.exit(1)
+
