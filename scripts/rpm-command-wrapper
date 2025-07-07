@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+
+import sys
+import argparse
+import subprocess
+
+#
+# Program Setup
+#
+
+progname = 'rpm-command-wrapper'
+description = "Execute the given command and monitor the RPM database updates."
+
+parser = argparse.ArgumentParser(prog=progname, description=description, formatter_class=argparse.RawTextHelpFormatter)
+parser.add_argument('command', nargs='+', help='command to execute')
+
+arguments = parser.parse_args()
+command = arguments.command
+before = []
+after = []
+
+#
+# Return the list of installed rpms, sorted
+#
+
+def installed():
+    scanner = subprocess.run(['rpm', '-qa'], capture_output=True)
+    if scanner.returncode == 0:
+        output = scanner.stdout.splitlines()
+        output.sort
+        return output
+    else:
+        raise Exception("cannot list installed rpm packages")
+
+#
+# Main Program
+#
+
+try:
+    before = installed()
+    process = subprocess.run(command)
+    after = installed()
+    if before != after:
+        print(f'{progname}: changes detected', file=sys.stderr)
+    else:
+        print(f'{progname}: changes NOT detected', file=sys.stderr)
+    sys.exit(process.returncode)
+except Exception as e:
+    print(f'{progname}: {e}', file=sys.stderr)
+    sys.exit(1)
+

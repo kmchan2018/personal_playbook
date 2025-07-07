@@ -61,7 +61,9 @@
             state: "latest"
 
         - name: "Setup Console Software: Install FFMPEG from RPM Fusion"
-          ansible.builtin.command:
-            cmd: "dnf swap --allowerasing -y ffmpeg-free ffmpeg"
+          ansible.builtin.script:
+            cmd: "scripts/rpm-command-wrapper -- dnf swap --allowerasing -y ffmpeg-free ffmpeg"
+          register: "output"
+          changed_when: "'rpm-change-wrapper: changes detected' in output.stderr_lines"
 
 

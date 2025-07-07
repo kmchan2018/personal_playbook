@@ -1,14 +1,12 @@
 # This file contains ignores rule violations for ansible-lint
 desktop.service.mosquitto.yml yaml[line-length]
 desktop.service.yml name[play]
-desktop.software.console.yml no-changed-when
 desktop.software.looking_glass.yml yaml[line-length]
 desktop.software.lutris.yml no-changed-when
 desktop.software.steam.yml no-changed-when
 desktop.software.yml name[play]
 desktop.system.filesystem.yml yaml[line-length]
 desktop.system.networkd.yml var-naming[no-reserved]
-desktop.system.video.yml no-changed-when
 desktop.system.yml name[play]
 server.service.mosquitto.yml yaml[line-length]
 server.service.yml name[play]
