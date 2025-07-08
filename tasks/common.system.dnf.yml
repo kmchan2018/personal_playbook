@@ -1,0 +1,44 @@
+
+
+- name: "Configure DNF Package Manager"
+  when: "ansible_os_family | lower == 'redhat'"
+  block:
+
+    - name: "Configure DNF Package Manager: Install Required Packages"
+      ansible.builtin.package:
+        name: "python3-dnf-plugin-post-transaction-actions"
+        state: "latest"
+
+    - name: "Configure DNF Package Manager: Change Default Option to Yes"
+      community.general.ini_file:
+        path: "/etc/dnf/dnf.conf"
+        section: "main"
+        option: "defaultyes"
+        value: "True"
+        create: false
+
+    - name: "Configure DNF Package Manager: Enable Fastest Mirror"
+      community.general.ini_file:
+        path: "/etc/dnf/dnf.conf"
+        section: "main"
+        option: "fastestmirror"
+        value: "True"
+        create: false
+
+    - name: "Configure DNF Package Manager: Cache Downloaded Files"
+      community.general.ini_file:
+        path: "/etc/dnf/dnf.conf"
+        section: "main"
+        option: "keepcache"
+        value: "True"
+        create: false
+
+    - name: "Configure DNF Package Manager: Increase Maximum Number of Parallel Downloads"
+      community.general.ini_file:
+        path: "/etc/dnf/dnf.conf"
+        section: "main"
+        option: "max_parallel_downloads"
+        value: "10"
+        create: false
+
+
