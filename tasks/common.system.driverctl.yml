@@ -1,0 +1,8 @@
+
+
+- name: "Configure Driverctl: Install Required Packages"
+  ansible.builtin.package:
+    name: "driverctl"
+    state: "latest"
+
+
