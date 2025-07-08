@@ -62,7 +62,7 @@
 
         - name: "Setup ESPHome Service: Setup Podman Quadlets"
           ansible.builtin.import_tasks:
-            file: "{{ playbook_dir }}/util.quadlet.yml"
+            file: "tasks/util.quadlet.yml"
           vars:
             util_task_prefix: "Setup ESPHome Service"
             util_file_basename: "esphome"

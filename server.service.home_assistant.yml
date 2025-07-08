@@ -33,7 +33,7 @@
 
         - name: "Setup Home Assistant Service: Setup Podman Quadlets"
           ansible.builtin.import_tasks:
-            file: "{{ playbook_dir }}/util.quadlet.yml"
+            file: "tasks/util.quadlet.yml"
           vars:
             util_task_prefix: "Setup Home Assistant Service"
             util_file_basename: "home-assistant"
