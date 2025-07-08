@@ -1,31 +1,17 @@
 
 
-- name: "Setup LVM Support"
+- name: "Configure LVM Support"
   hosts: "desktop"
   become: true
   become_user: "root"
 
-  vars:
-
-    system_lvm_physical_volumes:
-      - "Sq0hpI-pplA-rtPQ-89Iu-bSTI-k2xc-m6eI0D"
-
   tasks:
 
-    - name: "Setup LVM Support: Install Packages"
-      ansible.builtin.dnf:
-        name:
-          - "lvm2"
-          - "lvm2-dbusd"
-          - "lvm2-lockd"
-        state: "latest"
-
-    - name: "Setup LVM Support: Enable Specified Physical Volumes"
-      ansible.builtin.command:
-        argv: [ "/sbin/lvmdevices", "-qq", "--addpvid", "{{ item }}" ]
-      register: "result"
-      changed_when: "result.rc == 0"
-      failed_when: "result.rc != 0 and 'PVID already exists' not in result.stderr"
-      loop: "{{ system_lvm_physical_volumes | default([]) }}"
+    - name: "Configure LVM Support"
+      ansible.builtin.import_tasks:
+        file: "tasks/common.system.lvm.yml"
+      vars:
+        devices:
+          - "Sq0hpI-pplA-rtPQ-89Iu-bSTI-k2xc-m6eI0D"
 
 
