@@ -7,20 +7,8 @@
 
   tasks:
 
-    - name: "Configure Kernel-Based Virtual Machine: Enable Kernel Modules at Boot"
-      ansible.builtin.template:
-        dest: "/etc/modules-load.d/kvm.conf"
-        src: "{{ playbook_dir }}/files/common/etc/modules-load.d/kvm.conf.j2"
-        owner: "root"
-        group: "root"
-        mode: "0644"
-
-    - name: "Configure Kernel-Based Virtual Machine: Update Kernel Module Parameters"
-      ansible.builtin.template:
-        dest: "/etc/modprobe.d/kvm.conf"
-        src: "{{ playbook_dir }}/files/common/etc/modprobe.d/kvm.conf.j2"
-        owner: "root"
-        group: "root"
-        mode: "0644"
+    - name: "Configure Kernel-Based Virtual Machine"
+      ansible.builtin.import_tasks:
+        file: "tasks/common.system.kvm.yml"
 
 
