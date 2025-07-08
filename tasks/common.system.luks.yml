@@ -1,0 +1,22 @@
+
+
+- name: "Configure LUKS Support: Install Required Packages"
+  ansible.builtin.package:
+    name: "cryptsetup"
+    state: "latest"
+
+- name: "Configure LUKS Support: Update Crypttab for Extra Encrypted Devices"
+  ansible.builtin.blockinfile:
+    dest: "/etc/crypttab"
+    block: |
+      {% for device in devices | default([]) %}
+      {{ device.volume }} {{ device.device }} {{ device.keyfile | default('none') }} {{ device.options | default('') }}
+      {% endfor %}
+    prepend_newline: true
+    append_newline: true
+    owner: "root"
+    group: "root"
+    mode: "0600"
+    create: true
+
+
