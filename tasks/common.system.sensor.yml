@@ -1,0 +1,37 @@
+
+
+- name: "Configure Hardware Sensor: Install Required Packages"
+  ansible.builtin.package:
+    name: "lm_sensors"
+    state: "latest"
+
+- name: "Configure Hardware Sensor: Enable Kernel Modules at Boot"
+  ansible.builtin.copy:
+    dest: "/etc/modules-load.d/sensor.conf"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+    content: |
+      {% for module in modules | default([]) %}
+      {{ module }}
+      {% endfor %}
+  when:
+    - "modules is defined"
+    - "modules is iterable"
+
+- name: "Configure Hardware Sensor: Update Kernel Module Parameters"
+  ansible.builtin.copy:
+    dest: "/etc/modprobe.d/sensor.conf"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+    content: |
+      {% for module in options | default({}) | dict2items %}
+      {% if module.key in modules | default([]) %}
+      options {{ module.key -}}
+        {%- for option in module.value | default({}) | dict2items %} {{ option.key }}={{ option.value }}{% endfor %}
+
+      {% endif %}
+      {% endfor %}
+
+

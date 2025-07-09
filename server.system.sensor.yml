@@ -1,29 +1,17 @@
 
 
-- name: "Configuring Hardware Sensors"
+- name: "Configure Hardware Sensor"
   hosts: "server"
   become: true
   become_user: "root"
 
-  vars:
-
-    system_sensor_modules:
-      - "nct6775"
-
   tasks:
 
-    - name: "Configuring Hardware Sensors: Install Tools from Distribution"
-      ansible.builtin.dnf:
-        name: "lm_sensors"
-        state: "latest"
-
-    - name: "Configuring Hardware Sensors: Enable Kernel Modules at Boot"
-      ansible.builtin.template:
-        dest: "/etc/modules-load.d/sensor.conf"
-        src: "{{ playbook_dir }}/files/common/etc/modules-load.d/sensor.conf.j2"
-        owner: "root"
-        group: "root"
-        mode: "0644"
-      when: "system_sensor_modules | default([]) | length > 0"
+    - name: "Configure Hardware Sensor"
+      ansible.builtin.import_tasks:
+        file: "tasks/common.system.sensor.yml"
+      vars:
+        modules:
+          - "nct6775"
 
 
