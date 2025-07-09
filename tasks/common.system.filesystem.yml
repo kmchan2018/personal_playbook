@@ -1,0 +1,66 @@
+
+
+- name: "Configure Filesystem Support: Install Required Packages"
+  ansible.builtin.package:
+    name:
+      - "btrfs-progs"
+      - "cifs-utils"
+      - "exfatprogs"
+      - "nfs-utils"
+      - "nfs4-acl-tools"
+      - "ntfs-3g"
+      - "ntfsprogs"
+    state: "latest"
+
+#
+# Note that neither owner nor permission is specified for mount points. It is intentional, designed to preserve
+# the current ownership and permission when the mount point already exists and is in use.
+#
+
+- name: "Configure Filesystem Support: Create Directory for Extra Mount Points"
+  ansible.builtin.file:
+    dest: "{{ item.mountpoint }}"
+    state: "directory"
+  loop: "{{ mounts | default([]) }}"
+  tags:
+    - "skip_ansible_lint"
+
+- name: "Configure Filesystem Support: Update Fstab for Extra Mount Points"
+  ansible.builtin.blockinfile:
+    dest: "/etc/fstab"
+    block: |
+      {% for mount in mounts | default([]) %}
+      {% set fd = 1 -%}
+      {%- set fc = 2 -%}
+      {%- if mount.filesystem | default('ext4') in [ 'cifs', 'fuse', 'nfs', 'overlay', 'smbfs', 'tmpfs' ] -%}
+      {%- set fd = 0 -%}
+      {%- set fc = 0 -%}
+      {%- elif '_netdev' in mount.options -%}
+      {%- set fd = 0 -%}
+      {%- set fc = 0 -%}
+      {%- endif -%}
+      {{ mount.device }} {{ mount.mountpoint }} {{ mount.filesystem | default('ext4') -}}
+        {%- if mount.options is not defined -%}
+          {{ ' default' }}
+        {%- elif mount.options is none -%}
+          {{ ' default' }}
+        {%- elif mount.options is string -%}
+          {{ ' ' ~ mount.options }}
+        {%- elif mount.options is sequence and mount.options|length == 0 -%}
+          {{ ' default' }}
+        {%- elif mount.options is sequence -%}
+          {{ ' ' ~ mount.options|join(',') }}
+        {%- else -%}
+          {{ ' default' }}
+        {%- endif -%}
+        {{- ' ' ~ mount.dump | default(fd) -}}
+        {{- ' ' ~ mount.check | default(fc) }}
+      {% endfor %}
+    prepend_newline: true
+    append_newline: true
+    owner: "root"
+    group: "root"
+    mode: "0644"
+    create: true
+
+

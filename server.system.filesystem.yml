@@ -5,74 +5,32 @@
   become: true
   become_user: "root"
 
-  vars:
-
-    system_filesystem_mounts:
-
-      - device: "UUID=622f17b3-beb1-4fcc-ab6e-c5cad8cfaafb"
-        mountpoint: "/mnt/data/kmchan1"
-        filesystem: "ext4"
-        options: "nofail,nodev,nosuid,relatime,nodiratime"
-
-      - device: "UUID=ad2a53fd-be9c-4747-b6e1-c172463b0872"
-        mountpoint: "/mnt/data/kmchan2"
-        filesystem: "ext4"
-        options: "nofail,nodev,nosuid,relatime,nodiratime"
-
-      - device: "UUID=f2d4363d-1be1-4fb0-9ad6-b619d174a996"
-        mountpoint: "/mnt/data/kmchan3"
-        filesystem: "ext4"
-        options: "nofail,nodev,nosuid,relatime,nodiratime"
-
-      - device: "UUID=b03fc4c1-250b-4c57-ad9e-2f5acca5a521"
-        mountpoint: "/mnt/data/kmchan4"
-        filesystem: "ext4"
-        options: "nofail,nodev,nosuid,relatime,nodiratime"
-
-      - device: "tmpfs"
-        mountpoint: "/mnt/ramdrive"
-        filesystem: "tmpfs"
-        options: "size=24G,mode=1777,nodev,nosuid"
-
   tasks:
 
-    - name: "Configure Filesystem Support: Install Tools from Distribution"
-      ansible.builtin.dnf:
-        name:
-          - "exfatprogs"
-          - "ntfs-3g"
-          - "ntfsprogs"
-        state: "latest"
-
-    - name: "Configure Filesystem Support: Create Directory for Extra Mount Points"
-      ansible.builtin.file:
-        dest: "{{ item.mountpoint }}"
-        state: "directory"
-      loop: "{{ system_filesystem_mounts | default([]) }}"
-      tags:
-        - "skip_ansible_lint"
-
-    - name: "Configure Filesystem Support: Update Fstab for Extra Mount Points"
-      ansible.builtin.blockinfile:
-        dest: "/etc/fstab"
-        block: |
-          {% for mount in system_filesystem_mounts | default([]) %}
-          {% set fd = 1 -%}
-          {%- set fc = 2 -%}
-          {%- if mount.filesystem | default('ext4') in ['cifs', 'fuse', 'nfs', 'overlay', 'smbfs', 'tmpfs'] -%}
-          {%- set fd = 0 -%}
-          {%- set fc = 0 -%}
-          {%- elif '_netdev' in mount.options -%}
-          {%- set fd = 0 -%}
-          {%- set fc = 0 -%}
-          {%- endif -%}
-          {{ mount.device }} {{ mount.mountpoint }} {{ mount.filesystem | default('ext4') }} {{ mount.options | default('default') }} {{ mount.dump | default(fd) }} {{ mount.check | default(fc) }}
-          {% endfor %}
-        prepend_newline: true
-        append_newline: true
-        owner: "root"
-        group: "root"
-        mode: "0644"
-        create: false
+    - name: "Configure Filesystem Support"
+      ansible.builtin.import_tasks:
+        file: "tasks/common.system.filesystem.yml"
+      vars:
+        mounts:
+          - device: "tmpfs"
+            mountpoint: "/mnt/ramdrive"
+            filesystem: "tmpfs"
+            options: "size=24G,mode=1777,nodev,nosuid"
+          - device: "UUID=622f17b3-beb1-4fcc-ab6e-c5cad8cfaafb"
+            mountpoint: "/mnt/data/kmchan1"
+            filesystem: "ext4"
+            options: "nofail,nodev,nosuid,relatime,nodiratime"
+          - device: "UUID=ad2a53fd-be9c-4747-b6e1-c172463b0872"
+            mountpoint: "/mnt/data/kmchan2"
+            filesystem: "ext4"
+            options: "nofail,nodev,nosuid,relatime,nodiratime"
+          - device: "UUID=f2d4363d-1be1-4fb0-9ad6-b619d174a996"
+            mountpoint: "/mnt/data/kmchan3"
+            filesystem: "ext4"
+            options: "nofail,nodev,nosuid,relatime,nodiratime"
+          - device: "UUID=b03fc4c1-250b-4c57-ad9e-2f5acca5a521"
+            mountpoint: "/mnt/data/kmchan4"
+            filesystem: "ext4"
+            options: "nofail,nodev,nosuid,relatime,nodiratime"
 
 

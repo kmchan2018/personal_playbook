@@ -5,86 +5,52 @@
   become: true
   become_user: "root"
 
-  vars:
-
-    system_filesystem_mounts:
-
-      - device: "UUID=16c9261d-e463-4e61-aa6c-6c1050a0b2fa"
-        mountpoint: "/mnt/download"
-        filesystem: "ext4"
-        options: "nofail,x-systemd.mount-timeout=5"
-
-      - device: "{{ networks.backhaul.devices['kmchan-server'] }}:/mnt/data/kmchan1"
-        mountpoint: "/mnt/server/kmchan1"
-        filesystem: "nfs"
-        options: "_netdev,auto,x-systemd.automount,x-systemd.mount-timeout=5,x-systemd.idle-timeout=3600,nfsvers=4.2,rsize=1048576,wsize=1048576,noatime,nodiratime"
-
-      - device: "{{ networks.backhaul.devices['kmchan-server'] }}:/mnt/data/kmchan2"
-        mountpoint: "/mnt/server/kmchan2"
-        filesystem: "nfs"
-        options: "_netdev,auto,x-systemd.automount,x-systemd.mount-timeout=5,x-systemd.idle-timeout=3600,nfsvers=4.2,rsize=1048576,wsize=1048576,noatime,nodiratime"
-
-      - device: "{{ networks.backhaul.devices['kmchan-server'] }}:/mnt/data/kmchan3"
-        mountpoint: "/mnt/server/kmchan3"
-        filesystem: "nfs"
-        options: "_netdev,auto,x-systemd.automount,x-systemd.mount-timeout=5,x-systemd.idle-timeout=3600,nfsvers=4.2,rsize=1048576,wsize=1048576,noatime,nodiratime"
-
-      - device: "{{ networks.backhaul.devices['kmchan-server'] }}:/mnt/data/kmchan4"
-        mountpoint: "/mnt/server/kmchan4"
-        filesystem: "nfs"
-        options: "_netdev,auto,x-systemd.automount,x-systemd.mount-timeout=5,x-systemd.idle-timeout=3600,nfsvers=4.2,rsize=1048576,wsize=1048576,noatime,nodiratime"
-
-      - device: "{{ networks.backhaul.devices['kmchan-server'] }}:/mnt/ramdrive"
-        mountpoint: "/mnt/server/ramdrive"
-        filesystem: "nfs"
-        options: "_netdev,auto,x-systemd.automount,x-systemd.mount-timeout=5,x-systemd.idle-timeout=3600,nfsvers=4.2,rsize=1048576,wsize=1048576,noatime,nodiratime"
-
-      - device: "tmpfs"
-        mountpoint: "/mnt/ramdrive"
-        filesystem: "tmpfs"
-        options: "size=24G,mode=1777,nodev,nosuid"
-
   tasks:
 
-    - name: "Configure Filesystem Support: Install Tools from Distribution"
-      ansible.builtin.dnf:
-        name:
-          - "cifs-utils"
-          - "exfatprogs"
-          - "nfs-utils"
-          - "ntfs-3g"
-          - "ntfsprogs"
-        state: "latest"
-
-    - name: "Configure Filesystem Support: Create Directory for Extra Mount Points"
-      ansible.builtin.file:
-        dest: "{{ item.mountpoint }}"
-        state: "directory"
-      loop: "{{ system_filesystem_mounts | default([]) }}"
-      tags:
-        - "skip_ansible_lint"
-
-    - name: "Configure Filesystem Support: Update Fstab for Extra Mount Points"
-      ansible.builtin.blockinfile:
-        dest: "/etc/fstab"
-        block: |
-          {% for mount in system_filesystem_mounts | default([]) %}
-          {% set fd = 1 -%}
-          {%- set fc = 2 -%}
-          {%- if mount.filesystem | default('ext4') in ['cifs', 'fuse', 'nfs', 'overlay', 'smbfs', 'tmpfs'] -%}
-          {%- set fd = 0 -%}
-          {%- set fc = 0 -%}
-          {%- elif '_netdev' in mount.options -%}
-          {%- set fd = 0 -%}
-          {%- set fc = 0 -%}
-          {%- endif -%}
-          {{ mount.device }} {{ mount.mountpoint }} {{ mount.filesystem | default('ext4') }} {{ mount.options | default('default') }} {{ mount.dump | default(fd) }} {{ mount.check | default(fc) }}
-          {% endfor %}
-        prepend_newline: true
-        append_newline: true
-        owner: "root"
-        group: "root"
-        mode: "0644"
-        create: false
+    - name: "Configure Filesystem Support"
+      ansible.builtin.import_tasks:
+        file: "tasks/common.system.filesystem.yml"
+      vars:
+        common:
+          nfsopts: &nfsopts
+            - "_netdev"
+            - "auto"
+            - "x-systemd.automount"
+            - "x-systemd.mount-timeout=5"
+            - "x-systemd.idle-timeout=3600"
+            - "nfsvers=4.2"
+            - "rsize=1048576"
+            - "wsize=1048576"
+            - "noatime"
+            - "nodiratime"
+        mounts:
+          - device: "tmpfs"
+            mountpoint: "/mnt/ramdrive"
+            filesystem: "tmpfs"
+            options: "size=24G,mode=1777,nodev,nosuid"
+          - device: "UUID=16c9261d-e463-4e61-aa6c-6c1050a0b2fa"
+            mountpoint: "/mnt/download"
+            filesystem: "ext4"
+            options: "nofail,x-systemd.mount-timeout=5"
+          - device: "{{ networks.backhaul.devices['kmchan-server'] }}:/mnt/data/kmchan1"
+            mountpoint: "/mnt/server/kmchan1"
+            filesystem: "nfs"
+            options: *nfsopts
+          - device: "{{ networks.backhaul.devices['kmchan-server'] }}:/mnt/data/kmchan2"
+            mountpoint: "/mnt/server/kmchan2"
+            filesystem: "nfs"
+            options: *nfsopts
+          - device: "{{ networks.backhaul.devices['kmchan-server'] }}:/mnt/data/kmchan3"
+            mountpoint: "/mnt/server/kmchan3"
+            filesystem: "nfs"
+            options: *nfsopts
+          - device: "{{ networks.backhaul.devices['kmchan-server'] }}:/mnt/data/kmchan4"
+            mountpoint: "/mnt/server/kmchan4"
+            filesystem: "nfs"
+            options: *nfsopts
+          - device: "{{ networks.backhaul.devices['kmchan-server'] }}:/mnt/ramdrive"
+            mountpoint: "/mnt/server/ramdrive"
+            filesystem: "nfs"
+            options: *nfsopts
 
 

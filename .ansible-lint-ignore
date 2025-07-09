@@ -5,13 +5,11 @@ desktop.software.looking_glass.yml yaml[line-length]
 desktop.software.lutris.yml no-changed-when
 desktop.software.steam.yml no-changed-when
 desktop.software.yml name[play]
-desktop.system.filesystem.yml yaml[line-length]
 desktop.system.networkd.yml var-naming[no-reserved]
 desktop.system.yml name[play]
 server.service.mosquitto.yml yaml[line-length]
 server.service.yml name[play]
 server.software.yml name[play]
-server.system.filesystem.yml yaml[line-length]
 server.system.networkd.yml var-naming[no-reserved]
 server.system.portknock.yml no-changed-when
 server.system.yml name[play]
