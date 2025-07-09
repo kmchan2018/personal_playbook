@@ -1,0 +1,23 @@
+
+
+- name: "Configure MD RAID Support: Install Required Packages"
+  ansible.builtin.package:
+    name: "mdadm"
+    state: "latest"
+
+- name: "Configure MD RAID Support: Setup MD RAID Options"
+  ansible.builtin.copy:
+    dest: "/etc/sysctl.d/99-mdraid.conf"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+    content: |-
+      {% for option in options | default({}) | dict2items %}
+      {% if option.value is none %}
+      -{{ option.key }}
+      {% else %}
+      {{ option.key }} = {{ option.value }}
+      {% endif %}
+      {% endfor %}
+
+
