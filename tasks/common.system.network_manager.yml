@@ -1,0 +1,50 @@
+
+
+- name: "Configure Network Manager: Install Required Packages"
+  ansible.builtin.package:
+    name:
+      - "NetworkManager"
+      - "NetworkManager-adsl"
+      - "NetworkManager-bluetooth"
+      - "NetworkManager-fortisslvpn"
+      - "NetworkManager-iodine"
+      - "NetworkManager-l2tp"
+      - "NetworkManager-libreswan"
+      - "NetworkManager-openconnect"
+      - "NetworkManager-openvpn"
+      - "NetworkManager-ovs"
+      - "NetworkManager-ppp"
+      - "NetworkManager-pptp"
+      - "NetworkManager-ssh"
+      - "NetworkManager-sstp"
+      - "NetworkManager-strongswan"
+      - "NetworkManager-vpnc"
+      - "NetworkManager-wifi"
+      - "NetworkManager-wwan"
+    state: "latest"
+
+- name: "Configure Network Manager: Install Local Configuration"
+  ansible.builtin.copy:
+    dest: "/etc/NetworkManager/conf.d/local.conf"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+    content: |
+      {% for section in options | default({}) | dict2items %}
+      {% for tuple in section.value | dict2items %}
+      {% if loop.first %}
+      [{{ section.key }}]
+      {% endif %}
+      {{ tuple.key }}={{ tuple.value }}
+      {% endfor %}
+      {% endfor %}
+  when: "options is defined"
+
+- name: "Configure Network Manager: Enable Service"
+  ansible.builtin.systemd_service:
+    name: "NetworkManager.service"
+    state: "started"
+    enabled: true
+    daemon_reload: true
+
+
