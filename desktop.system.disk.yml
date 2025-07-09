@@ -7,11 +7,8 @@
 
   tasks:
 
-    - name: "Configure Disk Support: Install Tools from Distribution"
-      ansible.builtin.dnf:
-        name:
-          - "nvme-cli"
-          - "smartmontools"
-        state: "latest"
+    - name: "Configure Disk Support"
+      ansible.builtin.import_tasks:
+        file: "tasks/common.system.disk.yml"
 
 

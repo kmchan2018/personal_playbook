@@ -1,0 +1,27 @@
+
+
+- name: "Configure Disk Support: Install Required Packages"
+  ansible.builtin.package:
+    name: "{{ packages | selectattr('condition', 'true') | first | default({}) | attr('names') | default([]) }}"
+    state: "latest"
+  vars:
+    packages:
+      - condition: "{{ ansible_distribution | lower == 'fedora' }}"
+        names:
+          - "nvme-cli"
+          - "smartmontools"
+          - "udisks2"
+          - "udisks2-btrfs"
+          - "udisks2-iscsi"
+          - "udisks2-lsm"
+          - "udisks2-lvm2"
+      - condition: "{{ ansible_os_family | lower == 'redhat' }}"
+        names:
+          - "nvme-cli"
+          - "smartmontools"
+          - "udisks2"
+          - "udisks2-iscsi"
+          - "udisks2-lsm"
+          - "udisks2-lvm2"
+
+
