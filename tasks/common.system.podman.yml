@@ -1,0 +1,90 @@
+
+
+- name: "Configure Podman Container Runtime: Install Required Packages"
+  ansible.builtin.package:
+    name:
+      - "buildah"
+      - "nftables"
+      - "podman"
+      - "podman-compose"
+    state: "latest"
+
+- name: "Configure Podman Container Runtime: Create Required Directories"
+  ansible.builtin.file:
+    dest: "{{ item }}"
+    state: "directory"
+    owner: "root"
+    group: "root"
+    mode: "0755"
+  loop:
+    - "/etc/nftables/podman"
+    - "/etc/nftables/podman/includes"
+
+- name: "Configure Podman Container Runtime: Create Required Configuration Files"
+  ansible.builtin.copy:
+    dest: "{{ item }}"
+    src: "common/{{ item }}"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+  loop:
+    - "/etc/NetworkManager/conf.d/podman.conf"
+    - "/etc/containers/systemd/local-server.network"
+    - "/etc/containers/systemd/public-server.network"
+    - "/etc/containers/systemd/resolve-only.network"
+    - "/etc/containers/systemd/unrestricted.network"
+    - "/etc/nftables/podman/definition.nft"
+    - "/etc/nftables/podman/restart.nft"
+    - "/etc/nftables/podman/start.nft"
+    - "/etc/nftables/podman/stop.nft"
+    - "/etc/systemd/system/podman-firewall.service"
+
+- name: "Configure Podman Container Runtime: Update Firewall Configuration File"
+  ansible.builtin.blockinfile:
+    path: "/etc/sysconfig/nftables.conf"
+    block: "include \"/etc/nftables/podman/start.nft\""
+    marker: "# {mark} Podman Firewall Configuration"
+    state: "present"
+    create: false
+    prepend_newline: true
+    append_newline: true
+
+- name: "Configure Podman Container Runtime: Create Podman Firewalld Zone for Internal Networks"
+  ansible.posix.firewalld:
+    zone: "podman"
+    state: "present"
+    permanent: true
+
+- name: "Configure Podman Container Runtime: Specify Default Policy for Podman Firewalld Zone"
+  ansible.posix.firewalld:
+    zone: "podman"
+    target: "ACCEPT"
+    state: "enabled"
+    permanent: true
+
+- name: "Configure Podman Container Runtime: Enable DNS Service for New Firewalld Zone"
+  ansible.posix.firewalld:
+    zone: "podman"
+    service: "dns"
+    state: "enabled"
+    permanent: true
+
+- name: "Configure Podman Container Runtime: Enable Podman API Socket"
+  ansible.builtin.systemd_service:
+    name: "podman.socket"
+    enabled: true
+    daemon-reload: true
+
+- name: "Configure Podman Container Runtime: Enable Netavark DHCP Proxy Socket"
+  ansible.builtin.systemd_service:
+    name: "netavark-dhcp-proxy.socket"
+    enabled: true
+    daemon-reload: true
+
+- name: "Configure Podman Container Runtime: Enable Podman Firewall Service"
+  ansible.builtin.systemd_service:
+    name: "podman-firewall.service"
+    enabled: true
+    daemon-reload: true
+
+

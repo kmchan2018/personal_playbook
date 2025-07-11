@@ -1,154 +1,70 @@
 
 
-- name: "Setup Podman Container Runtime"
+- name: "Configure Podman Container Runtime"
   hosts: "desktop"
   become: true
   become_user: "root"
 
-  vars:
-
-    software_podman_enabled: true
-
   tasks:
 
-    - name: "Setup Podman Container Runtime"
-      when: "software_podman_enabled | default(false)"
-      block:
+    - name: "Configure Podman Container Runtime"
+      ansible.builtin.import_tasks:
+        file: "tasks/common.system.podman.yml"
 
-        - name: "Setup Podman Container Runtime: Read Service List"
-          ansible.builtin.service_facts:
-
-        - name: "Setup Podman Container Runtime: Install Podman from Distribution"
-          ansible.builtin.dnf:
-            name:
-              - "ansible-collection-containers-podman"
-              - "buildah"
-              - "nftables"
-              - "podman"
-              - "podman-compose"
-            state: "latest"
-
-        - name: "Setup Podman Container Runtime: Create Required Directories"
-          ansible.builtin.file:
-            dest: "{{ item.name }}"
-            state: "directory"
-            owner: "{{ item.owner | default('root') }}"
-            group: "{{ item.group | default('root') }}"
-            mode: "{{ item.mode | default('0755') }}"
-          loop:
-            - name: "/etc/nftables/podman"
-            - name: "/etc/nftables/podman/includes"
-
-        - name: "Setup Podman Container Runtime: Create Required Configuration Files"
-          ansible.builtin.copy:
-            dest: "{{ item.name }}"
-            src: "{{ playbook_dir }}/files/common/{{ item.name }}"
-            owner: "{{ item.owner | default('root') }}"
-            group: "{{ item.group | default('root') }}"
-            mode: "{{ item.mode | default('0644') }}"
-          loop:
-            - name: "/etc/NetworkManager/conf.d/podman.conf"
-            - name: "/etc/containers/systemd/local-server.network"
-            - name: "/etc/containers/systemd/public-server.network"
-            - name: "/etc/containers/systemd/resolve-only.network"
-            - name: "/etc/containers/systemd/unrestricted.network"
-            - name: "/etc/nftables/podman/definition.nft"
-            - name: "/etc/nftables/podman/restart.nft"
-            - name: "/etc/nftables/podman/start.nft"
-            - name: "/etc/nftables/podman/stop.nft"
-            - name: "/etc/systemd/system/podman-firewall.service"
-
-        - name: "Setup Podman Container Runtime: Update Firewall Configuration File"
-          ansible.builtin.blockinfile:
-            path: "/etc/sysconfig/nftables.conf"
-            block: "include \"/etc/nftables/podman/start.nft\""
-            marker: "# {mark} Podman Firewall Configuration"
-            state: "present"
-            create: false
-            prepend_newline: true
-            append_newline: true
-
-        - name: "Setup Podman Container Runtime: Create Firewalld Zone for Internal Networks"
-          ansible.posix.firewalld:
-            zone: "podman"
-            state: "present"
-            permanent: true
-
-        - name: "Setup Podman Container Runtime: Create Firewalld Zone for Internal Networks"
-          ansible.posix.firewalld:
-            zone: "podman"
-            target: "ACCEPT"
-            state: "enabled"
-            permanent: true
-
-        - name: "Setup Podman Container Runtime: Enable DNS Service for New Firewalld Zone"
-          ansible.posix.firewalld:
-            zone: "podman"
-            service: "dns"
-            state: "enabled"
-            permanent: true
-
-        - name: "Setup Podman Container Runtime: Update Avahi Configuration File"
-          ansible.builtin.lineinfile:
-            path: "/etc/avahi/avahi-daemon.conf"
-            create: false
-            state: "present"
-            regexp: "{{ item.regexp }}"
-            line: "{{ item.line }}"
-            backrefs: "{{ item.backrefs }}"
-            insertafter: '^\[server\]\s*$'
-          loop:
-            - regexp: '^[#%].*deny-interfaces\s*=.*$'
-              line: 'deny-interfaces=podman0'
-              backrefs: true
-            - regexp: '^\s*deny-interfaces\s*=\s*$'
-              line: 'deny-interfaces=podman0'
-              backrefs: true
-            - regexp: '^\s*deny-interfaces\s*=\s*((?!(\s*[A-Za-z0-9\-\_]+\s*,)*\s*podman0\s*(,\s*[A-Za-z0-9\-\_]+\s*)*).*)\s*$'
-              line: 'deny-interfaces=\1, podman0'
-              backrefs: true
-            - regexp: '^[#%].*deny-interfaces\s*=.*$'
-              line: 'deny-interfaces=podman1'
-              backrefs: true
-            - regexp: '^\s*deny-interfaces\s*=\s*$'
-              line: 'deny-interfaces=podman1'
-              backrefs: true
-            - regexp: '^\s*deny-interfaces\s*=\s*((?!(\s*[A-Za-z0-9\-\_]+\s*,)*\s*podman1\s*(,\s*[A-Za-z0-9\-\_]+\s*)*).*)\s*$'
-              line: 'deny-interfaces=\1, podman1'
-              backrefs: true
-            - regexp: '^[#%].*deny-interfaces\s*=.*$'
-              line: 'deny-interfaces=podman2'
-              backrefs: true
-            - regexp: '^\s*deny-interfaces\s*=\s*$'
-              line: 'deny-interfaces=podman2'
-              backrefs: true
-            - regexp: '^\s*deny-interfaces\s*=\s*((?!(\s*[A-Za-z0-9\-\_]+\s*,)*\s*podman2\s*(,\s*[A-Za-z0-9\-\_]+\s*)*).*)\s*$'
-              line: 'deny-interfaces=\1, podman2'
-              backrefs: true
-            - regexp: '^[#%].*deny-interfaces\s*=.*$'
-              line: 'deny-interfaces=podman3'
-              backrefs: true
-            - regexp: '^\s*deny-interfaces\s*=\s*$'
-              line: 'deny-interfaces=podman3'
-              backrefs: true
-            - regexp: '^\s*deny-interfaces\s*=\s*((?!(\s*[A-Za-z0-9\-\_]+\s*,)*\s*podman3\s*(,\s*[A-Za-z0-9\-\_]+\s*)*).*)\s*$'
-              line: 'deny-interfaces=\1, podman3'
-              backrefs: true
-            - regexp: '^[#%].*deny-interfaces\s*=.*$'
-              line: 'deny-interfaces=podman4'
-              backrefs: true
-            - regexp: '^\s*deny-interfaces\s*=\s*$'
-              line: 'deny-interfaces=podman4'
-              backrefs: true
-            - regexp: '^\s*deny-interfaces\s*=\s*((?!(\s*[A-Za-z0-9\-\_]+\s*,)*\s*podman4\s*(,\s*[A-Za-z0-9\-\_]+\s*)*).*)\s*$'
-              line: 'deny-interfaces=\1, podman4'
-              backrefs: true
-
-        - name: "Setup Podman Container Runtime: Enable Podman Firewall Service"
-          ansible.builtin.systemd_service:
-            name: "podman-firewall.service"
-            enabled: true
-            daemon-reload: true
-          when: "ansible_facts.services['nftables.service'].status | default('disabled') != 'enabled'"
+    - name: "Configure Podman Container Runtime: Update Avahi Configuration File"
+      ansible.builtin.lineinfile:
+        path: "/etc/avahi/avahi-daemon.conf"
+        create: false
+        state: "present"
+        regexp: "{{ item.regexp }}"
+        line: "{{ item.line }}"
+        backrefs: "{{ item.backrefs }}"
+        insertafter: '^\[server\]\s*$'
+      loop:
+        - regexp: '^[#%].*deny-interfaces\s*=.*$'
+          line: 'deny-interfaces=podman0'
+          backrefs: true
+        - regexp: '^\s*deny-interfaces\s*=\s*$'
+          line: 'deny-interfaces=podman0'
+          backrefs: true
+        - regexp: '^\s*deny-interfaces\s*=\s*((?!(\s*[A-Za-z0-9\-\_]+\s*,)*\s*podman0\s*(,\s*[A-Za-z0-9\-\_]+\s*)*).*)\s*$'
+          line: 'deny-interfaces=\1, podman0'
+          backrefs: true
+        - regexp: '^[#%].*deny-interfaces\s*=.*$'
+          line: 'deny-interfaces=podman1'
+          backrefs: true
+        - regexp: '^\s*deny-interfaces\s*=\s*$'
+          line: 'deny-interfaces=podman1'
+          backrefs: true
+        - regexp: '^\s*deny-interfaces\s*=\s*((?!(\s*[A-Za-z0-9\-\_]+\s*,)*\s*podman1\s*(,\s*[A-Za-z0-9\-\_]+\s*)*).*)\s*$'
+          line: 'deny-interfaces=\1, podman1'
+          backrefs: true
+        - regexp: '^[#%].*deny-interfaces\s*=.*$'
+          line: 'deny-interfaces=podman2'
+          backrefs: true
+        - regexp: '^\s*deny-interfaces\s*=\s*$'
+          line: 'deny-interfaces=podman2'
+          backrefs: true
+        - regexp: '^\s*deny-interfaces\s*=\s*((?!(\s*[A-Za-z0-9\-\_]+\s*,)*\s*podman2\s*(,\s*[A-Za-z0-9\-\_]+\s*)*).*)\s*$'
+          line: 'deny-interfaces=\1, podman2'
+          backrefs: true
+        - regexp: '^[#%].*deny-interfaces\s*=.*$'
+          line: 'deny-interfaces=podman3'
+          backrefs: true
+        - regexp: '^\s*deny-interfaces\s*=\s*$'
+          line: 'deny-interfaces=podman3'
+          backrefs: true
+        - regexp: '^\s*deny-interfaces\s*=\s*((?!(\s*[A-Za-z0-9\-\_]+\s*,)*\s*podman3\s*(,\s*[A-Za-z0-9\-\_]+\s*)*).*)\s*$'
+          line: 'deny-interfaces=\1, podman3'
+          backrefs: true
+        - regexp: '^[#%].*deny-interfaces\s*=.*$'
+          line: 'deny-interfaces=podman4'
+          backrefs: true
+        - regexp: '^\s*deny-interfaces\s*=\s*$'
+          line: 'deny-interfaces=podman4'
+          backrefs: true
+        - regexp: '^\s*deny-interfaces\s*=\s*((?!(\s*[A-Za-z0-9\-\_]+\s*,)*\s*podman4\s*(,\s*[A-Za-z0-9\-\_]+\s*)*).*)\s*$'
+          line: 'deny-interfaces=\1, podman4'
+          backrefs: true
 
 
