@@ -1,0 +1,46 @@
+
+
+- name: "Configure Firewalld: Install Required Packages"
+  ansible.builtin.package:
+    name:
+      - "firewalld"
+      - "nftables"
+      - "python3-firewall"
+    state: "latest"
+
+#
+# Fedora changes the default firewalld configuration and replaces the default zone to FedoraWorkstation or
+# FedoraServer. The following task reverts the change and makes sure that the default zone is public.
+#
+
+- name: "Setup Firewalld: Reinstate the Standard Firewalld Configuration for Fedora"
+  ansible.builtin.file:
+    dest: "/etc/firewalld/firewalld.conf"
+    src: "firewalld-standard.conf"
+    state: "link"
+  when: "ansible_distribution | lower == 'fedora'"
+
+- name: "Configure Firewalld: Apply Service Based Rules"
+  ansible.posix.firewalld:
+    service: "{{ item[0].service }}"
+    zone: "{{ item[1] }}"
+    state: "enabled"
+    permanent: true
+  loop: "{{ rules | default([]) | selectattr('service', 'defined') | subelements('zones', skip_missing=True) }}"
+
+- name: "Configure Firewalld: Apply Port Based Rules"
+  ansible.posix.firewalld:
+    port: "{{ item[0].port }}"
+    zone: "{{ item[1] }}"
+    state: "enabled"
+    permanent: true
+  loop: "{{ rules | default([]) | selectattr('port', 'defined') | subelements('zones', skip_missing=True) }}"
+
+- name: "Configure Firewalld: Enable Firewalld"
+  ansible.builtin.systemd_service:
+    name: "firewalld.service"
+    state: "started"
+    enabled: true
+    daemon_reload: true
+
+
