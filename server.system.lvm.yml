@@ -12,7 +12,7 @@
         file: "tasks/common.system.lvm.yml"
       vars:
         devices:
-          - "icHlq5-maxZ-jTQL-nHBS-DFBz-wPN8-K6PJ9E"
+          - "gyxT2L-P9Yk-hkYF-AyFv-9zvn-9Ima-ZZLBQ6"
           - "j7gOMU-eEQW-ylCO-lAjJ-zuDh-ie6s-W4XNm8"
           - "KV9kJ3-y3hd-A80v-L5kM-g1Qi-kWiF-LLcdah"
           - "Vflke2-kBjO-Yn6Q-CHOE-8K2Z-JzSA-bYPgmG"
