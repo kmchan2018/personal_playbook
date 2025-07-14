@@ -1,13 +1,13 @@
 
 
-- name: "Setup Flatpak"
+- name: "Configure Flatpak"
   hosts: "desktop"
   become: true
   become_user: "root"
 
   tasks:
 
-    - name: "Setup Flatpak: Enable Flathub Repository"
+    - name: "Configure Flatpak: Enable Flathub Repository"
       community.general.flatpak_remote:
         name: "flathub"
         state: "present"

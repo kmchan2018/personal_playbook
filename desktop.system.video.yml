@@ -67,7 +67,7 @@
           - "xorg-x11-drv-nvidia-libs.i686"
         state: "latest"
 
-    - name: "Configuring Video Cards: Create Configuration Directories"
+    - name: "Configure Video Cards: Create Configuration Directories"
       ansible.builtin.file:
         dest: "{{ item.path }}"
         state: "directory"
@@ -78,7 +78,7 @@
         - { path: "/etc/modprobe.d" }
         - { path: "/etc/udev/rules.d" }
 
-    - name: "Configuring Video Cards: Install Configuration Files"
+    - name: "Configure Video Cards: Install Configuration Files"
       ansible.builtin.template:
         dest: "{{ item.path }}"
         src: "{{ playbook_dir }}/files/desktop/{{ item.path }}.j2"

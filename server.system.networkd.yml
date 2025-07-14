@@ -1,6 +1,6 @@
 
 
-- name: "Setup Networkd"
+- name: "Configure Networkd"
   hosts: "server"
   become: true
   become_user: "root"
@@ -27,7 +27,7 @@
 
   tasks:
 
-    - name: "Setup Networkd: Install Helper Tools from Distribution"
+    - name: "Configure Networkd: Install Helper Tools from Distribution"
       ansible.builtin.dnf:
         name:
           - "bridge-utils"
@@ -35,18 +35,18 @@
           - "wireguard-tools"
         state: "latest"
 
-    - name: "Setup Networkd: Enable Networkd"
+    - name: "Configure Networkd: Enable Networkd"
       ansible.builtin.systemd_service:
         name: "systemd-networkd.service"
         state: "started"
         enabled: true
         daemon_reload: true
 
-    - name: "Setup Networkd: Load Secrets from Vault"
+    - name: "Configure Networkd: Load Secrets from Vault"
       ansible.builtin.include_vars:
         file: "secrets/system.networkd.vault"
 
-    - name: "Setup Networkd: Install Network Unit"
+    - name: "Configure Networkd: Install Network Unit"
       ansible.builtin.template:
         dest: "/etc/systemd/network/{{ item.name }}.network"
         src: "{{ playbook_dir }}/files/common/etc/systemd/network/device.network.j2"
@@ -58,7 +58,7 @@
         options: "{{ item.network }}"
       loop: "{{ system_networkd_networks }}"
 
-    - name: "Setup Networkd: Install Network Device Unit"
+    - name: "Configure Networkd: Install Network Device Unit"
       ansible.builtin.template:
         dest: "/etc/systemd/network/{{ item.name }}.netdev"
         src: "{{ playbook_dir }}/files/common/etc/systemd/network/device.netdev.j2"
@@ -71,7 +71,7 @@
       when: "item.device is defined"
       loop: "{{ system_networkd_networks }}"
 
-    - name: "Setup Networkd: Install Network Manager Configuration to Ignore Specific Network Device"
+    - name: "Configure Networkd: Install Network Manager Configuration to Ignore Specific Network Device"
       ansible.builtin.template:
         dest: "/etc/NetworkManager/conf.d/{{ item.name }}.conf"
         src: "{{ playbook_dir }}/files/common/etc/NetworkManager/conf.d/device.conf.j2"

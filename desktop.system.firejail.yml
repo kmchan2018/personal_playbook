@@ -1,6 +1,6 @@
 
 
-- name: "Setup Firejail"
+- name: "Configure Firejail"
   hosts: "desktop"
   become: true
   become_user: "root"
@@ -11,16 +11,16 @@
 
   tasks:
 
-    - name: "Setup Firejail"
+    - name: "Configure Firejail"
       when: "system_firejail_enabled | default(false)"
       block:
 
-        - name: "Setup Firejail: Install Firejail from Distribution"
+        - name: "Configure Firejail: Install Firejail from Distribution"
           ansible.builtin.dnf:
             name: "firejail"
             state: "latest"
 
-        - name: "Setup Firejail: Install Configuration Files"
+        - name: "Configure Firejail: Install Configuration Files"
           ansible.builtin.template:
             dest: "{{ item.path }}"
             src: "{{ playbook_dir }}/files/desktop/{{ item.path }}.j2"

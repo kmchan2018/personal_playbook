@@ -1,6 +1,6 @@
 
 
-- name: "Setup Avahi"
+- name: "Configure Avahi"
   hosts: "server"
   become: true
   become_user: "root"
@@ -11,7 +11,7 @@
 
   tasks:
 
-    - name: "Setup Avahi: Install Packages from Distribution"
+    - name: "Configure Avahi: Install Packages from Distribution"
       ansible.builtin.dnf:
         name:
           - "avahi"
@@ -19,14 +19,14 @@
           - "nss-mdns"
         state: "latest"
 
-    - name: "Setup Avahi: Enable Avahi Daemon"
+    - name: "Configure Avahi: Enable Avahi Daemon"
       ansible.builtin.systemd_service:
         name: "avahi-daemon.service"
         state: "started"
         enabled: true
         daemon_reload: true
 
-    - name: "Setup Avahi: Enable Reflector Support"
+    - name: "Configure Avahi: Enable Reflector Support"
       community.general.ini_file:
         path: "/etc/avahi/avahi-daemon.conf"
         state: "present"
@@ -36,7 +36,7 @@
         no_extra_spaces: true
         create: false
 
-    - name: "Setup Avahi: Enable Avahi on Upstream Interface"
+    - name: "Configure Avahi: Enable Avahi on Upstream Interface"
       ansible.builtin.lineinfile:
         path: "/etc/avahi/avahi-daemon.conf"
         create: false

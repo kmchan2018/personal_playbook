@@ -11,7 +11,7 @@
       ansible.builtin.import_tasks:
         file: "tasks/common.system.podman.yml"
 
-    - name: "Setup Podman Container Runtime: Update Avahi Configuration File"
+    - name: "Configure Podman Container Runtime: Update Avahi Configuration File"
       ansible.builtin.lineinfile:
         path: "/etc/avahi/avahi-daemon.conf"
         create: false

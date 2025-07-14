@@ -1,6 +1,6 @@
 
 
-- name: "Setup Port Knocking"
+- name: "Configure Port Knocking"
   hosts: "server"
   become: true
   become_user: "root"
@@ -23,20 +23,20 @@
 
   tasks:
 
-    - name: "Setup Port Knocking"
+    - name: "Configure Port Knocking"
       when: "system_portknock_enabled | default(false)"
       block:
 
-        - name: "Setup Port Knocking: Load Secrets"
+        - name: "Configure Port Knocking: Load Secrets"
           ansible.builtin.include_vars:
             file: "secrets/server.system.portknock.vault"
 
-        - name: "Setup Port Knocking: Install Packages from Distribution"
+        - name: "Configure Port Knocking: Install Packages from Distribution"
           ansible.builtin.dnf:
             name: "nftables"
             state: "latest"
 
-        - name: "Setup Port Knocking: Create Configuration Directory"
+        - name: "Configure Port Knocking: Create Configuration Directory"
           ansible.builtin.file:
             dest: "/etc/nftables/portknock"
             state: "directory"
@@ -44,7 +44,7 @@
             group: "root"
             mode: "0700"
 
-        - name: "Setup Port Knocking: Generating Port Knocking Firewall Configuration"
+        - name: "Configure Port Knocking: Generating Port Knocking Firewall Configuration"
           ansible.builtin.template:
             dest: "{{ item.name }}"
             src: "{{ playbook_dir }}/files/server/{{ item.name }}.j2"
@@ -58,7 +58,7 @@
             - { name: "/etc/nftables/portknock/start.nft", mode: "0600" }
             - { name: "/etc/nftables/portknock/stop.nft", mode: "0600" }
 
-        - name: "Setup Port Knocking: Copy Helper File"
+        - name: "Configure Port Knocking: Copy Helper File"
           ansible.builtin.copy:
             dest: "{{ item.name }}"
             src: "{{ playbook_dir }}/files/server/{{ item.name }}"
@@ -68,7 +68,7 @@
           loop:
             - { name: "/etc/nftables/portknock/whitelist.gawk" }
 
-        - name: "Setup Port Knocking: Check Usability of IP Assignment Files"
+        - name: "Configure Port Knocking: Check Usability of IP Assignment Files"
           ansible.builtin.find:
             paths: "/etc/nftables/portknock"
             recurse: false
@@ -81,7 +81,7 @@
               - "delegated-ripencc-extended-latest"
           register: "system_portknock_find_result"
 
-        - name: "Setup Port Knocking: Download IP Assignment File For AFRINIC"
+        - name: "Configure Port Knocking: Download IP Assignment File For AFRINIC"
           ansible.builtin.get_url:
             url: "https://ftp.afrinic.net/stats/afrinic/delegated-afrinic-extended-latest"
             dest: "/etc/nftables/portknock/delegated-afrinic-extended-latest"
@@ -91,7 +91,7 @@
             mode: "0644"
           when: "'/etc/nftables/portknock/delegated-afrinic-extended-latest' not in system_portknock_find_result.files | map(attribute='path')"
 
-        - name: "Setup Port Knocking: Download IP Assignment File For APNIC"
+        - name: "Configure Port Knocking: Download IP Assignment File For APNIC"
           ansible.builtin.get_url:
             url: "https://ftp.apnic.net/stats/apnic/delegated-apnic-extended-latest"
             dest: "/etc/nftables/portknock/delegated-apnic-extended-latest"
@@ -101,7 +101,7 @@
             mode: "0644"
           when: "'/etc/nftables/portknock/delegated-apnic-extended-latest' not in system_portknock_find_result.files | map(attribute='path')"
 
-        - name: "Setup Port Knocking: Download IP Assignment File For ARIN"
+        - name: "Configure Port Knocking: Download IP Assignment File For ARIN"
           ansible.builtin.get_url:
             url: "http://ftp.arin.net/pub/stats/arin/delegated-arin-extended-latest"
             dest: "/etc/nftables/portknock/delegated-arin-extended-latest"
@@ -111,7 +111,7 @@
             mode: "0644"
           when: "'/etc/nftables/portknock/delegated-arin-extended-latest' not in system_portknock_find_result.files | map(attribute='path')"
 
-        - name: "Setup Port Knocking: Download IP Assignment File For LACNIC"
+        - name: "Configure Port Knocking: Download IP Assignment File For LACNIC"
           ansible.builtin.get_url:
             url: "https://ftp.lacnic.net/pub/stats/lacnic/delegated-lacnic-extended-latest"
             dest: "/etc/nftables/portknock/delegated-lacnic-extended-latest"
@@ -121,7 +121,7 @@
             mode: "0644"
           when: "'/etc/nftables/portknock/delegated-lacnic-extended-latest' not in system_portknock_find_result.files | map(attribute='path')"
 
-        - name: "Setup Port Knocking: Download IP Assignment File For RIPE NCC"
+        - name: "Configure Port Knocking: Download IP Assignment File For RIPE NCC"
           ansible.builtin.get_url:
             url: "https://ftp.ripe.net/ripe/stats/delegated-ripencc-extended-latest"
             dest: "/etc/nftables/portknock/delegated-ripencc-extended-latest"
@@ -131,7 +131,7 @@
             mode: "0644"
           when: "'/etc/nftables/portknock/delegated-ripencc-extended-latest' not in system_portknock_find_result.files | map(attribute='path')"
 
-        - name: "Setup Port Knocking: Rebuild Whitelist from IP Assignment File [1]"
+        - name: "Configure Port Knocking: Rebuild Whitelist from IP Assignment File [1]"
           ansible.builtin.command:
             cmd: >-
               bash -c 'cat delegated-*-extended-latest |
@@ -141,7 +141,7 @@
           loop: "{{ system_portknock_whitelist.locations | default([]) | ansible.builtin.product(['ipv4', 'ipv6']) }}"
           when: "system_portknock_find_result.files | length < 5"
 
-        - name: "Setup Port Knocking: Rebuild Whitelist from IP Assignment File [2]"
+        - name: "Configure Port Knocking: Rebuild Whitelist from IP Assignment File [2]"
           ansible.builtin.command:
             cmd: >-
               bash -c 'cat delegated-*-extended-latest |
@@ -151,7 +151,7 @@
             creates: "whitelist-{{ item[0] }}-{{ item[1] }}.nft"
           loop: "{{ system_portknock_whitelist.locations | default([]) | ansible.builtin.product(['ipv4', 'ipv6']) }}"
 
-        - name: "Setup Port Knocking: Install Systemd Services"
+        - name: "Configure Port Knocking: Install Systemd Services"
           ansible.builtin.copy:
             dest: "/etc/systemd/system/{{ item }}"
             src: "{{ playbook_dir }}/files/server/etc/systemd/system/{{ item }}"
@@ -163,7 +163,7 @@
             - "portknock-refresh.service"
             - "portknock-refresh.timer"
 
-        - name: "Setup Port Knocking: Enable Systemd Services"
+        - name: "Configure Port Knocking: Enable Systemd Services"
           ansible.builtin.systemd_service:
             name: "{{ item }}"
             state: "started"
