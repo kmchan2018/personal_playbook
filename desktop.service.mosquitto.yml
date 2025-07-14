@@ -2,6 +2,7 @@
 
 - name: "Include Dependent Playbook desktop.system.podman.yml"
   import_playbook: "desktop.system.podman.yml"
+  tags: [ "dependencies" ]
 
 
 - name: "Setup Mosquitto Service"

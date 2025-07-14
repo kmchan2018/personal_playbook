@@ -2,12 +2,15 @@
 
 - name: "Include Dependent Playbook desktop.system.kvm.yml"
   import_playbook: "desktop.system.kvm.yml"
+  tags: [ "dependencies" ]
 
 - name: "Include Dependent Playbook desktop.system.vfio.yml"
   import_playbook: "desktop.system.vfio.yml"
+  tags: [ "dependencies" ]
 
 - name: "Include Dependent Playbook desktop.service.libvirt.yml"
   import_playbook: "desktop.service.libvirt.yml"
+  tags: [ "dependencies" ]
 
 
 - name: "Setup Windows Virtual Machine"

@@ -2,6 +2,7 @@
 
 - name: "Include Dependent Playbook server.system.podman.yml"
   import_playbook: "server.system.podman.yml"
+  tags: [ "dependencies" ]
 
 
 - name: "Setup ESPHome"

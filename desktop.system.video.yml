@@ -2,6 +2,7 @@
 
 - name: "Include Dependent Playbook desktop.system.rpmfusion.yml"
   import_playbook: "desktop.system.rpmfusion.yml"
+  tags: [ "dependencies" ]
 
 
 - name: "Configure Video Cards"
