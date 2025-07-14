@@ -11,9 +11,17 @@
 - name: "Configure LVM Support: Enable Specified Physical Volumes"
   ansible.builtin.command:
     argv: [ "/sbin/lvmdevices", "-qq", "--addpvid", "{{ item }}" ]
-  register: "result"
-  changed_when: "result.rc == 0"
-  failed_when: "result.rc != 0 and 'PVID already exists' not in result.stderr"
+  register: "enable_result"
+  changed_when: "enable_result.rc == 0"
+  failed_when: "enable_result.rc != 0 and 'PVID already exists' not in enable_result.stderr"
   loop: "{{ devices | default([]) }}"
+
+- name: "Configure LVM Support: Expunge Stale Physical Volumes"
+  ansible.builtin.script:
+    cmd: >-
+      scripts/file-command-wrapper --file /etc/lvm/devices/system.devices --
+      /sbin/lvmdevices -qq --update --delnotfound
+  register: "expunge_result"
+  changed_when: "'file-command-wrapper: changes detected' in expunge_result.stderr_lines"
 
 
