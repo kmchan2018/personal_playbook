@@ -15,5 +15,14 @@
           internet: &internet [ "dmz", "external", "home", "internal", "public", "work" ]
           intranet: &intranet [ "home", "internal", "public", "work" ]
           internal: &internal [ "internal" ]
+        rules:
+          - { zones: *intranet, service: "mdns" }
+          - { zones: *internal, service: "nfs" }
+          - { zones: *internet, service: "ssh" }
+          - { zones: *internet, service: "wireguard" }
+          - { zones: *internal, port: "18000-19000/tcp" }
+          - { zones: *internal, port: "18000-19000/udp" }
+          - { zones: *internet, port: "19000-20000/tcp" }
+          - { zones: *internet, port: "19000-20000/udp" }
 
 

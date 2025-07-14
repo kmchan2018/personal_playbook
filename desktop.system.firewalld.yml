@@ -15,5 +15,15 @@
           internet: &internet [ "dmz", "external", "home", "internal", "public", "work" ]
           intranet: &intranet [ "home", "internal", "public", "work" ]
           internal: &internal [ "internal" ]
+        rules:
+          - { zones: *intranet, service: "kdeconnect" }
+          - { zones: *intranet, service: "mdns" }
+          - { zones: *internet, service: "ssh" }
+          - { zones: *intranet, service: "steam-lan-transfer" }
+          - { zones: *intranet, service: "steam-streaming" }
+          - { zones: *internal, port: "18000-19000/tcp" }
+          - { zones: *internal, port: "18000-19000/udp" }
+          - { zones: *internet, port: "19000-20000/tcp" }
+          - { zones: *internet, port: "19000-20000/udp" }
 
 
