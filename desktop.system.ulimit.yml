@@ -1,0 +1,17 @@
+
+
+- name: "Configure User Limit"
+  hosts: "desktop"
+  become: true
+  become_user: "root"
+
+  tasks:
+
+    - name: "Configure User Limit"
+      ansible.builtin.import_tasks:
+        file: "tasks/common.system.ulimit.yml"
+      vars:
+        limits:
+          - { domain: "kmchan", type: "soft", item: "nofile", value: "8192" }
+
+

@@ -1,0 +1,15 @@
+
+
+- name: "Configure User Limit: Install Configuration File"
+  ansible.builtin.copy:
+    dest: "/etc/security/limits.d/local.conf"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+    content: |
+      # domain                      type           item           value
+      {% for limit in limits | default([]) %}
+      {{ '%-30s%-15s%-15s%s' % (limit.domain, limit.type, limit.item, limit.value) }}
+      {% endfor %}
+
+
