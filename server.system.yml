@@ -11,7 +11,6 @@
 - import_playbook: "server.system.luks.yml"
 - import_playbook: "server.system.lvm.yml"
 - import_playbook: "server.system.mdraid.yml"
-- import_playbook: "server.system.networkd.yml"
 - import_playbook: "server.system.nfs.yml"
 - import_playbook: "server.system.podman.yml"
 - import_playbook: "server.system.portknock.yml"
