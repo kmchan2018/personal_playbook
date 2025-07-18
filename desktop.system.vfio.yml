@@ -5,27 +5,20 @@
   become: true
   become_user: "root"
 
-  vars:
-
-    system_vfio_disable_nvidia_pat: true
-
   tasks:
 
     - name: "Configure Virtual Function IO: Enable Kernel Modules at Boot"
       ansible.builtin.copy:
         dest: "/etc/modules-load.d/vfio.conf"
-        src: "{{ playbook_dir }}/files/desktop/etc/modules-load.d/vfio.conf"
         owner: "root"
         group: "root"
         mode: "0644"
-
-    - name: "Configure Virtual Function IO: Configure Kernel Module Options"
-      ansible.builtin.template:
-        dest: "/etc/modprobe.d/vfio.conf"
-        src: "{{ playbook_dir }}/files/desktop/etc/modprobe.d/vfio.conf.j2"
-        owner: "root"
-        group: "root"
-        mode: "0644"
+        content: |
+          pci_stub
+          vfio
+          vfio_iommu_type1
+          vfio_pci
+          vfio_virqfd
 
     - name: "Configure Virtual Function IO: Enable IOMMU Support in Kernel Command Line"
       ansible.builtin.script:

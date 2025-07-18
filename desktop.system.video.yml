@@ -10,24 +10,6 @@
   become: true
   become_user: "root"
 
-  vars:
-
-    hardware_video_output_device: rx5700
-    hardware_video_output_kernel_module: "amdgpu"
-    hardware_video_output_x11_driver: "amdgpu"
-    hardware_video_output_glx_vendor_library_name: "mesa"
-    hardware_video_output_egl_vendor_library_filenames: [ "50_mesa.json" ]
-    hardware_video_output_vk_icd_filenames: [ "radeon_icd.x86_64.json", "radeon_icd.i686.json" ]
-
-    hardware_video_offload_device: tesla_p4
-    hardware_video_offload_kernel_module: "nvidia"
-    hardware_video_offload_x11_driver: "nvidia"
-    hardware_video_offload_glx_vendor_library_name: "nvidia"
-    hardware_video_offload_egl_vendor_library_filenames: [ "10_nvidia.json" ]
-    hardware_video_offload_vk_icd_filenames: [ "nvidia_icd.json" ]
-
-    hardware_video_amdgpu_ppfeaturemask: "ffffffff"
-
   tasks:
 
     - name: "Configure Video Cards: Read Package List"
@@ -40,7 +22,7 @@
       register: "output1"
       changed_when: "'rpm-change-wrapper: changes detected' in output1.stderr_lines"
 
-    - name: "Configure Video Cards: Install Mesa VAAPI Drivers from RPM Fusioni (i686)"
+    - name: "Configure Video Cards: Install Mesa VAAPI Drivers from RPM Fusion (i686)"
       ansible.builtin.command:
         cmd: "scripts/rpm-command-wrapper -- dnf swap -y --allowerasing mesa-va-drivers.i686 mesa-va-drivers-freeworld.i686"
       when: "ansible_facts.packages['mesa-dri-drivers'] is defined and 'i686' in ansible_facts.packages['mesa-dri-drivers'] | map(attribute='arch')"
@@ -79,15 +61,55 @@
         - { path: "/etc/modprobe.d" }
         - { path: "/etc/udev/rules.d" }
 
-    - name: "Configure Video Cards: Install Configuration Files"
-      ansible.builtin.template:
-        dest: "{{ item.path }}"
-        src: "{{ playbook_dir }}/files/desktop/{{ item.path }}.j2"
-        owner: "{{ item.owner | default('root') }}"
-        group: "{{ item.group | default('root') }}"
-        mode: "{{ item.mode | default('0644') }}"
-      loop:
-        - { path: "/etc/modprobe.d/amdgpu.conf" }
-        - { path: "/etc/udev/rules.d/99-video.rules" }
+    - name: "Configure Video Cards: Setup Kernel Module Options"
+      ansible.builtin.copy:
+        dest: "/etc/modprobe.d/video.conf"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |
+          options amdgpu ppfeaturemask=0xffffffff
+          options nvidia NVreg_UsePageAttributeTable=0
+
+    # Some software like Xorg, Kwin wayland, etc, use logind seat to discover
+    # video hardware they can use. Therefore, compute/offload only devices
+    # can be hidden from them by removing them from any seat.
+    #
+    # Accrording to sd-login(3), a device that can be attached to a seat:
+    #
+    # - will contain the tag "seat"
+    # - may contain the tag "master-of-seat"
+    # - may contain the property "ID_SEAT" (default to "seat0" if missing)
+    #
+    # Note that some other programs only care about the ID_SEAT property
+    # and do not care about the "seat" tag.
+    #
+    # This task creates a udev rule file that fixes any seat-related tags
+    # and properties for compute/offload video devices.
+
+    - name: "Configure Video Cards: Exclude Compute/Offload Video Cards from Logind Seats"
+      ansible.builtin.copy:
+        dest: "/etc/udev/rules.d/99-video.rules"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |
+          {% for device in devices | default([]) %}
+          {% for address in hardware_pci_devices[device]['addresses'] | default([]) %}
+          {%- set domain = '%04x' % address.domain | default(0) | int(base=16) -%}
+          {%- set bus = '%02x' % address.bus | int(base=16) -%}
+          {%- set dev = '%02x' % address.device | int(base=16) -%}
+          {%- set func = '%x' % address.function | int(base=16) -%}
+          {%- set name = '%s:%s:%s.%s' % (domain, bus, dev, func) -%}
+          {%- set vendor = '0x%04x' % address.vendor | int(base=16) -%}
+          {%- set model = '0x%04x' % address.model | int(base=16) -%}
+          SUBSYSTEM=="pci", KERNELS=="{{ name }}", ATTR{vendor}=="{{ vendor }}", ATTR{device}=="{{ model }}", TAG-="seat"
+          SUBSYSTEM=="pci", KERNELS=="{{ name }}", ATTR{vendor}=="{{ vendor }}", ATTR{device}=="{{ model }}", TAG-="master-of-seat"
+          SUBSYSTEM=="pci", KERNELS=="{{ name }}", ATTR{vendor}=="{{ vendor }}", ATTR{device}=="{{ model }}", ENV{ID_SEAT}="not-a-seat"
+
+          {% endfor %}
+          {% endfor %}
+      vars:
+        devices: [ "tesla_p4" ]
 
 
