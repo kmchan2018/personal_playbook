@@ -1,5 +1,4 @@
 # This file contains ignores rule violations for ansible-lint
-desktop.service.mosquitto.yml yaml[line-length]
 desktop.service.yml name[play]
 desktop.software.looking_glass.yml yaml[line-length]
 desktop.software.lutris.yml no-changed-when
