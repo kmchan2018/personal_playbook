@@ -1,4 +1,3 @@
-{% if system_portknock_enabled|default(false) %}
 {%- set sequence = system_portknock_sequence|mandatory %}
 {%- set services = system_portknock_services|mandatory %}
 {%- set interfaces = system_portknock_whitelist.interfaces|default([]) %}
@@ -151,7 +150,6 @@ include "whitelist-{{ location }}-ipv4.nft"
 {% for location in locations %}
 include "whitelist-{{ location }}-ipv6.nft"
 {% endfor %}
-{%- endif %}
 {%- endif %}
 
 

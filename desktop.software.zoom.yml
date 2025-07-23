@@ -5,19 +5,11 @@
   become: true
   become_user: "root"
 
-  vars:
-
-    software_zoom_enabled: true
-
   tasks:
 
-    - name: "Setup Zoom"
-      when: "software_zoom_enabled | default(false)"
-      block:
-
-        - name: "Setup Zoom: Install Zoom from Flatpak"
-          community.general.flatpak:
-            name: "https://dl.flathub.org/repo/appstream/us.zoom.Zoom.flatpakref"
-            state: "present"
+    - name: "Setup Zoom: Install Zoom from Flatpak"
+      community.general.flatpak:
+        name: "https://dl.flathub.org/repo/appstream/us.zoom.Zoom.flatpakref"
+        state: "present"
 
 

@@ -5,10 +5,6 @@
   become: true
   become_user: "root"
 
-  vars:
-
-    software_fcitx_enabled: true
-
   tasks:
 
     - name: "Setup Fcitx Input Method: Install Fcitx 5 from Distribution"

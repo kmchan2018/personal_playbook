@@ -5,38 +5,30 @@
   become: true
   become_user: "root"
 
-  vars:
-
-    software_dotnet_enabled: true
-
   tasks:
 
-    - name: "Setup Dotnet Development Tools"
-      when: "software_dotnet_enabled | default(false)"
-      block:
-
-        - name: "Setup Dotnet Development Tools: Install Dotnet from Distribution"
-          ansible.builtin.dnf:
-            name:
-              - "dotnet-apphost-pack-8.0"
-              - "dotnet-apphost-pack-9.0"
-              - "dotnet-host"
-              - "dotnet-hostfxr-8.0"
-              - "dotnet-hostfxr-9.0"
-              - "dotnet-runtime-8.0"
-              - "dotnet-runtime-9.0"
-              - "dotnet-runtime-dbg-8.0"
-              - "dotnet-runtime-dbg-9.0"
-              - "dotnet-sdk-8.0"
-              - "dotnet-sdk-9.0"
-              - "dotnet-sdk-aot-9.0"
-              - "dotnet-sdk-dbg-8.0"
-              - "dotnet-sdk-dbg-9.0"
-              - "dotnet-targeting-pack-8.0"
-              - "dotnet-targeting-pack-9.0"
-              - "dotnet-templates-8.0"
-              - "dotnet-templates-9.0"
-              - "nuget"
-            state: "latest"
+    - name: "Setup Dotnet Development Tools: Install Dotnet from Distribution"
+      ansible.builtin.dnf:
+        name:
+          - "dotnet-apphost-pack-8.0"
+          - "dotnet-apphost-pack-9.0"
+          - "dotnet-host"
+          - "dotnet-hostfxr-8.0"
+          - "dotnet-hostfxr-9.0"
+          - "dotnet-runtime-8.0"
+          - "dotnet-runtime-9.0"
+          - "dotnet-runtime-dbg-8.0"
+          - "dotnet-runtime-dbg-9.0"
+          - "dotnet-sdk-8.0"
+          - "dotnet-sdk-9.0"
+          - "dotnet-sdk-aot-9.0"
+          - "dotnet-sdk-dbg-8.0"
+          - "dotnet-sdk-dbg-9.0"
+          - "dotnet-targeting-pack-8.0"
+          - "dotnet-targeting-pack-9.0"
+          - "dotnet-templates-8.0"
+          - "dotnet-templates-9.0"
+          - "nuget"
+        state: "latest"
 
 
