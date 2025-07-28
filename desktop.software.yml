@@ -1,5 +1,6 @@
 
 
+- import_playbook: "desktop.software.alpaca.yml"
 - import_playbook: "desktop.software.arduino.yml"
 - import_playbook: "desktop.software.chrome.yml"
 - import_playbook: "desktop.software.chromium.yml"
