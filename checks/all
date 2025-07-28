@@ -1,0 +1,14 @@
+#!/bin/bash
+
+CODE=0
+
+if ! checks/ansible-lint; then
+	CODE=1
+fi
+
+if ! checks/child-import; then
+	CODE=1
+fi
+
+exit $CODE
+

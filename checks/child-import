@@ -1,0 +1,19 @@
+#!/bin/bash
+
+FAILED=
+
+echo "Checking Missing Child Playbook Imports..."
+
+for PLAYBOOK in *.*.*.yml; do
+	PARENT=$(echo "$PLAYBOOK" | awk -F . '{ print $1 "." $2 ".yml" }')
+
+	if ! grep -E "^- (include|import)_playbook: \"$PLAYBOOK\"$" $PARENT 2>&1 >> /dev/null ; then
+		echo "ERROR: Child playbook $PLAYBOOK not referenced in parent playbook $PARENT"
+		FAILED=1
+	fi
+done
+
+if [[ "x$FAILED" != "x" ]]; then
+	exit 1
+fi
+
