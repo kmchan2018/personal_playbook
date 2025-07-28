@@ -1,0 +1,15 @@
+
+
+- name: "Setup DIY Layout Creator"
+  hosts: "desktop"
+  become: true
+  become_user: "root"
+
+  tasks:
+
+    - name: "Setup DIY Layout Creator: Install DIY Layout Creator from Flatpak"
+      community.general.flatpak:
+        name: "https://dl.flathub.org/repo/appstream/com.diy_fever.DIYLayoutCreator.flatpakref"
+        state: "present"
+
+
