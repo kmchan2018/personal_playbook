@@ -2,16 +2,21 @@
 
 
 networks:
-  intranet:
+
+  home:
     network: "192.168.1.0/24"
     netmask: "255.255.255.0"
     gateway: "192.168.1.1"
+    zone: "home"
     devices:
       server: "192.168.1.10"
       desktop: "192.168.1.11"
+
   backhaul:
     network: "192.168.253.0/24"
     netmask: "255.255.255.0"
+    mtu: 9000
+    zone: "internal"
     devices:
       server: "192.168.253.1"
       desktop: "192.168.253.2"
