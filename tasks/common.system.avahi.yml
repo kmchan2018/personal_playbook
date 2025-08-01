@@ -1,0 +1,18 @@
+
+
+- name: "Configure Avahi: Install Required Packages"
+  ansible.builtin.package:
+    name:
+      - "avahi"
+      - "avahi-tools"
+      - "nss-mdns"
+    state: "latest"
+
+- name: "Configure Avahi: Enable Service"
+  ansible.builtin.systemd_service:
+    name: "avahi-daemon.service"
+    state: "started"
+    enabled: true
+    daemon_reload: true
+
+
