@@ -6,10 +6,11 @@
 #
 
 hardware_pci_devices:
-  tesla_p4:
-    name: Nvidia Tesla P4
+  1050ti:
+    name: Nvidia GTX1050 Ti
     addresses:
-      - { vendor: "10de", model: "1bb3", bus: "03", device: "00", function: "0" }
+      - { vendor: "10de", model: "1c82", bus: "03", device: "00", function: "0" }
+      - { vendor: "10de", model: "0fb9", bus: "03", device: "00", function: "1" }
   rx5700:
     name: AMD Radeon RX5700
     addresses:

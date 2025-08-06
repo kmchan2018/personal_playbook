@@ -69,7 +69,6 @@
         mode: "0644"
         content: |
           options amdgpu ppfeaturemask=0xffffffff
-          options nvidia NVreg_UsePageAttributeTable=0
 
     # Some software like Xorg, Kwin wayland, etc, use logind seat to discover
     # video hardware they can use. Therefore, compute/offload only devices
@@ -110,6 +109,6 @@
           {% endfor %}
           {% endfor %}
       vars:
-        devices: [ "tesla_p4" ]
+        devices: [ "1050ti" ]
 
 
