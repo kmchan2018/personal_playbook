@@ -22,6 +22,7 @@
 - import_playbook: "desktop.software.postgresql.yml"
 - import_playbook: "desktop.software.python.yml"
 - import_playbook: "desktop.software.steam.yml"
+- import_playbook: "desktop.software.virt-manager.yml"
 - import_playbook: "desktop.software.wine.yml"
 - import_playbook: "desktop.software.zoom.yml"
 

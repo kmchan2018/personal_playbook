@@ -13,8 +13,6 @@
           - "libvirt"
           - "python3-libvirt"
           - "qemu"
-          - "virt-manager"
-          - "virt-viewer"
         state: "latest"
 
     - name: "Configure Libvirt: Enable Polkit Access Control on Libvirt"
