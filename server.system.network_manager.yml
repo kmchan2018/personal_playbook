@@ -5,42 +5,22 @@
   become: true
   become_user: "root"
 
-  vars:
-
-    ansible_interfaces_map: >-
-      {{ lookup('vars', *(ansible_interfaces | map('regex_replace', '^', 'ansible_'))) |
-      selectattr('macaddress', 'defined') |
-      items2dict(key_name='macaddress', value_name='device') }}
-
-    primary_macaddress: 'f8:32:e4:9d:2e:fc'
-    secondary_macaddress: '00:e0:4c:69:8b:79'
-
   tasks:
 
     - name: "Configure Network Manager"
       ansible.builtin.import_tasks:
         file: "tasks/common.system.network_manager.yml"
 
-    - name: "Configure Network Manager: Create Home Network Connection"
-      community.general.nmcli:
-        conn_name: "Home Network"
-        type: "ethernet"
-        ifname: "{{ ansible_interfaces_map[primary_macaddress] }}"
-        method4: "auto"
-        zone: "{{ networks.home.zone | default(omit) }}"
-        autoconnect: true
-        state: "present"
+    - name: "Configure Network Manager"
+      ansible.builtin.import_tasks:
+        file: "tasks/common.system.network_manager.home.yml"
+      vars:
+        interface: "f8:32:e4:9d:2e:fc"
 
-    - name: "Configure Network Manager: Create Server Backhaul Network Connection"
-      community.general.nmcli:
-        conn_name: "Server Backhaul"
-        type: "ethernet"
-        ifname: "{{ ansible_interfaces_map[secondary_macaddress] }}"
-        method4: "manual"
-        ip4: "{{ networks.backhaul.devices.server }}/{{ networks.backhaul.network | ansible.utils.ipaddr('prefix') }}"
-        mtu: "{{ networks.backhaul.mtu | default(omit) }}"
-        zone: "{{ networks.backhaul.zone | default(omit) }}"
-        autoconnect: true
-        state: "present"
+    - name: "Configure Network Manager"
+      ansible.builtin.import_tasks:
+        file: "tasks/common.system.network_manager.backhaul.yml"
+      vars:
+        interface: "00:e0:4c:69:8b:79"
 
 

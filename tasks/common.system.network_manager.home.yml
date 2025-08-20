@@ -1,0 +1,17 @@
+
+
+- name: "Configure Network Manager: Create Home Network Connection"
+  community.general.nmcli:
+    conn_name: "Home Network"
+    type: "ethernet"
+    ifname: >-
+      {{ ((lookup('vars', *(ansible_interfaces | map('regex_replace', '^', 'ansible_'))) |
+      selectattr('macaddress', 'defined') |
+      items2dict(key_name='macaddress', value_name='device')))[interface]
+      if interface is defined else omit }}
+    method4: "auto"
+    zone: "home"
+    autoconnect: true
+    state: "present"
+
+

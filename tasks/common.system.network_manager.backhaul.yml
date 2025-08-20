@@ -1,0 +1,25 @@
+
+
+- name: "Configure Network Manager: Create Server Backhaul Network Connection"
+  community.general.nmcli:
+    conn_name: "Server Backhaul"
+    type: "ethernet"
+    ifname: >-
+      {{ ((lookup('vars', *(ansible_interfaces | map('regex_replace', '^', 'ansible_'))) |
+      selectattr('macaddress', 'defined') |
+      items2dict(key_name='macaddress', value_name='device')))[interface]
+      if interface is defined else omit }}
+    method4: "manual"
+    ip4: >-
+      {%- if address is not defined -%}
+      {{- networks.backhaul.devices[inventory_hostname] -}}
+      {%- elif address == 'default' -%}
+      {{- networks.backhaul.devices[inventory_hostname] -}}
+      {%- endif -%}
+      /{{- networks.backhaul.network | ansible.utils.ipaddr('prefix') -}}
+    mtu: "9000"
+    zone: "internal"
+    autoconnect: true
+    state: "present"
+
+
