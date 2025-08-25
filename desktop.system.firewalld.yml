@@ -21,9 +21,10 @@
           - { zones: *internet, service: "ssh" }
           - { zones: *intranet, service: "steam-lan-transfer" }
           - { zones: *intranet, service: "steam-streaming" }
-          - { zones: *internal, port: "18000-19000/tcp" }
-          - { zones: *internal, port: "18000-19000/udp" }
-          - { zones: *internet, port: "19000-20000/tcp" }
-          - { zones: *internet, port: "19000-20000/udp" }
+          - { zones: *internet, service: "wireguard" }
+          - { zones: *internal, port: "18000-18999/tcp" }
+          - { zones: *internal, port: "18000-18999/udp" }
+          - { zones: *internet, port: "19000-19999/tcp" }
+          - { zones: *internet, port: "19000-19999/udp" }
 
 
