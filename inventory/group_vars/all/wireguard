@@ -3,6 +3,8 @@
 
 wireguard_peers:
   private:
+    oectvm:
+      role: "gateway"
     server:
       role: "internal"
     desktop:

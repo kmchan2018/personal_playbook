@@ -1,0 +1,24 @@
+
+
+- name: "Configure Network Manager"
+  hosts: "oectvm"
+  become: true
+  become_user: "root"
+
+  tasks:
+
+    - name: "Configure Network Manager"
+      ansible.builtin.import_tasks:
+        file: "tasks/common.system.network_manager.yml"
+
+    - name: "Configure Network Manager"
+      ansible.builtin.import_tasks:
+        file: "tasks/common.system.network_manager.home.yml"
+      vars:
+        interface: "a2:31:06:18:69:ce"
+
+    - name: "Configure Network Manager"
+      ansible.builtin.import_tasks:
+        file: "tasks/common.system.network_manager.private.yml"
+
+

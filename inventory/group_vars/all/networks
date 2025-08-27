@@ -8,6 +8,7 @@ networks:
     netmask: "255.255.255.0"
     gateway: "192.168.1.1"
     devices:
+      oectvm: "192.168.1.14"
       server: "192.168.1.10"
       desktop: "192.168.1.11"
 
@@ -24,6 +25,7 @@ networks:
     subnets:
       roadwarrior: "192.168.254.128/25"
     devices:
+      oectvm: "192.168.254.1"
       server: "192.168.254.3"
       desktop: "192.168.254.4"
       phone: "192.168.254.129"

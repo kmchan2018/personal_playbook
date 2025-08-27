@@ -1,0 +1,11 @@
+
+
+- import_playbook: "oectvm.system.ansible.yml"
+- import_playbook: "oectvm.system.avahi.yml"
+- import_playbook: "oectvm.system.dnf.yml"
+- import_playbook: "oectvm.system.epel.yml"
+- import_playbook: "oectvm.system.firewalld.yml"
+- import_playbook: "oectvm.system.network_manager.yml"
+- import_playbook: "oectvm.system.podman.yml"
+
+

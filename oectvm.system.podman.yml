@@ -1,0 +1,14 @@
+
+
+- name: "Configure Podman Container Runtime"
+  hosts: "oectvm"
+  become: true
+  become_user: "root"
+
+  tasks:
+
+    - name: "Configure Podman Container Runtime"
+      ansible.builtin.import_tasks:
+        file: "tasks/common.system.podman.yml"
+
+

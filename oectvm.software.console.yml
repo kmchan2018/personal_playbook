@@ -1,0 +1,35 @@
+
+
+- name: "Include Dependent Playbook oectvm.system.epel.yml"
+  import_playbook: "oectvm.system.epel.yml"
+  tags: [ "dependencies" ]
+
+
+- name: "Setup Console Software"
+  hosts: "oectvm"
+  become: true
+  become_user: "root"
+
+  tasks:
+
+    - name: "Setup Console Software: Install Console Software from Distribution"
+      ansible.builtin.dnf:
+        name:
+          - "curl"
+          - "git"
+          - "htop"
+          - "jq"
+          - "mc"
+          - "net-tools"
+          - "openssh"
+          - "rsync"
+          - "screen"
+          - "socat"
+          - "sqlite"
+          - "telnet"
+          - "tmux"
+          - "vim"
+          - "wget"
+        state: "latest"
+
+
