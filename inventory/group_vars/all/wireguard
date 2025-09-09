@@ -1,0 +1,12 @@
+# vim:syntax=yaml
+
+
+wireguard_peers:
+  private:
+    server:
+      role: "internal"
+    desktop:
+      role: "internal"
+      keepalive: true
+
+

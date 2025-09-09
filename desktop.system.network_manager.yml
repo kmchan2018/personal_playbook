@@ -36,7 +36,5 @@
     - name: "Configure Network Manager"
       ansible.builtin.import_tasks:
         file: "tasks/common.system.network_manager.private.yml"
-      vars:
-        keepalive: true
 
 

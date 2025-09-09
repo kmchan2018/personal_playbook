@@ -11,11 +11,11 @@
     ifname: "wg0"
     method4: "manual"
     ip4: >-
-      {{- wireguard.peers.private[inventory_hostname].address -}}/
+      {{- networks.private.devices[inventory_hostname] -}}/
       {{- networks.private.network | ansible.utils.ipaddr('prefix') -}}
     wireguard:
       listen-port: 51820
-      private-key: "{{ wireguard.keypairs[wireguard.peers.private[inventory_hostname].keypair].private_key }}"
+      private-key: "{{ wireguard_keypairs.private[inventory_hostname].private_key }}"
     zone: "internal"
     autoconnect: true
     state: "present"
@@ -23,51 +23,128 @@
 - name: "Configure Network Manager: Configure Private Network Connection Peers (Allowed IPs)"
   community.general.ini_file:
     dest: "/etc/NetworkManager/system-connections/Private Network.nmconnection"
-    state: "present"
     create: false
-    section: "wireguard-peer.{{ wireguard.keypairs[wireguard.peers.private[item].keypair].public_key }}"
+    section: "wireguard-peer.{{ wireguard_keypairs.private[item].public_key }}"
     option: "allowed-ips"
+    state: "present"
     value: >-
-      {{- wireguard.peers.private[item].address -}}/32
-      {%- for route in wireguard.peers.private[item].routes | default([]) -%}
-      ;{{- route -}}
+      {{- networks.private.devices[item] -}}/32
+      {%- for route in wireguard_peers.private[item].routes | default([]) -%}
+        {%- if inventory_hostname not in route.exclude | default([]) -%}
+          ;{{- route.subnet -}}
+        {%- endif -%}
       {%- endfor -%}
-  loop: "{{ wireguard.peers.private.keys() | difference([ inventory_hostname ]) }}"
-  when:
-    - "'invalid' not in (wireguard.peers.private[item].tags | default([]))"
-    - "wireguard.peers.private[item].tags | default([]) | ansible.builtin.intersect(excludes | default([])) | length == 0"
+
+      {%- if wireguard_peers.private[item].role == 'gateway' -%}
+        {%- for peer in wireguard_peers.private.keys() | difference([ inventory_hostname, item ]) -%}
+          {%- if wireguard_peers.private[inventory_hostname].role == 'roadwarrior' or (
+              wireguard_peers.private[inventory_hostname].role == 'internal' and
+              wireguard_peers.private[peer].role == 'roadwarrior') -%}
+            ;{{- networks.private.devices[peer] -}}/32
+            {%- for route in wireguard_peers.private[peer].routes | default([]) -%}
+              {%- if inventory_hostname not in route.exclude | default([]) -%}
+                ;{{- route.subnet -}}
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endif -%}
+  loop: "{{ wireguard_peers.private.keys() | difference([ inventory_hostname ]) }}"
+  when: >-
+    (
+      (
+        wireguard_peers.private[inventory_hostname].role == 'gateway'
+      ) or (
+        wireguard_peers.private[inventory_hostname].role == 'internal' and
+        wireguard_peers.private[item].role == 'internal'
+      ) or (
+        wireguard_peers.private[inventory_hostname].role == 'internal' and
+        wireguard_peers.private[item].role == 'gateway'
+      ) or (
+        wireguard_peers.private[inventory_hostname].role == 'roadwarrior' and
+        wireguard_peers.private[item].role == 'gateway'
+      )
+    )
 
 - name: "Configure Network Manager: Configure Private Network Connection Peers (Endpoint)"
   community.general.ini_file:
     dest: "/etc/NetworkManager/system-connections/Private Network.nmconnection"
-    state: "present"
     create: false
-    section: "wireguard-peer.{{ wireguard.keypairs[wireguard.peers.private[item].keypair].public_key }}"
+    section: "wireguard-peer.{{ wireguard_keypairs.private[item].public_key }}"
     option: "endpoint"
+    state: >-
+      {%- if endpoints[item] is defined -%}
+        present
+      {%- elif networks.home.devices[item] is defined -%}
+        present
+      {%- else -%}
+        absent
+      {%- endif -%}
     value: >-
       {%- if endpoints[item] is defined -%}
-      {{- endpoints[item] -}}:51820
+        {{- endpoints[item] -}}:51820
       {%- elif networks.home.devices[item] is defined -%}
-      {{- networks.home.devices[item] -}}:51820
+        {{- networks.home.devices[item] -}}:51820
+      {%- else -%}
+        {{ omit }}
       {%- endif -%}
-  loop: "{{ wireguard.peers.private.keys() | difference([ inventory_hostname ]) }}"
-  when:
-    - "'invalid' not in (wireguard.peers.private[item].tags | default([]))"
-    - "wireguard.peers.private[item].tags | default([]) | ansible.builtin.intersect(excludes | default([])) | length == 0"
-    - "endpoints[item] is defined or networks.home.devices[item] is defined"
+  loop: "{{ wireguard_peers.private.keys() | difference([ inventory_hostname ]) }}"
+  when: >-
+    (
+      endpoints[item] is defined or
+      networks.home.devices[item] is defined
+    ) and (
+      (
+        wireguard_peers.private[inventory_hostname].role == 'gateway'
+      ) or (
+        wireguard_peers.private[inventory_hostname].role == 'internal' and
+        wireguard_peers.private[item].role == 'internal'
+      ) or (
+        wireguard_peers.private[inventory_hostname].role == 'internal' and
+        wireguard_peers.private[item].role == 'gateway'
+      ) or (
+        wireguard_peers.private[inventory_hostname].role == 'roadwarrior' and
+        wireguard_peers.private[item].role == 'gateway'
+      )
+    )
 
 - name: "Configure Network Manager: Configure Private Network Connection Peers (Persistent Keepalive)"
   community.general.ini_file:
     dest: "/etc/NetworkManager/system-connections/Private Network.nmconnection"
-    state: "present"
     create: false
-    section: "wireguard-peer.{{ wireguard.keypairs[wireguard.peers.private[item].keypair].public_key }}"
+    section: "wireguard-peer.{{ wireguard_keypairs.private[item].public_key }}"
     option: "persistent-keepalive"
-    value: "{{ keepalive if keepalive is integer else 25 }}"
-  loop: "{{ wireguard.peers.private.keys() | difference([ inventory_hostname ]) }}"
-  when:
-    - "'invalid' not in (wireguard.peers.private[item].tags | default([]))"
-    - "wireguard.peers.private[item].tags | default([]) | ansible.builtin.intersect(excludes | default([])) | length == 0"
-    - "keepalive is true or keepalive is integer"
+    state: >-
+      {%- if wireguard_peers.private[inventory_hostname].keepalive is integer -%}
+        present
+      {%- elif wireguard_peers.private[inventory_hostname].keepalive is true -%}
+        present
+      {%- else -%}
+        absent
+      {%- endif -%}
+    value: >-
+      {%- if wireguard_peers.private[inventory_hostname].keepalive is integer -%}
+        {{- wireguard_peers.private[inventory_hostname].keepalive -}}
+      {%- elif wireguard_peers.private[inventory_hostname].keepalive is true -%}
+        25
+      {%- else -%}
+        {{ omit }}
+      {%- endif -%}
+  loop: "{{ wireguard_peers.private.keys() | difference([ inventory_hostname ]) }}"
+  when: >-
+    (
+      (
+        wireguard_peers.private[inventory_hostname].role == 'gateway'
+      ) or (
+        wireguard_peers.private[inventory_hostname].role == 'internal' and
+        wireguard_peers.private[item].role == 'internal'
+      ) or (
+        wireguard_peers.private[inventory_hostname].role == 'internal' and
+        wireguard_peers.private[item].role == 'gateway'
+      ) or (
+        wireguard_peers.private[inventory_hostname].role == 'roadwarrior' and
+        wireguard_peers.private[item].role == 'gateway'
+      )
+    )
 
 
