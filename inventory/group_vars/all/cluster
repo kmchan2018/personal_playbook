@@ -1,0 +1,15 @@
+# vim:syntax=yaml
+
+
+cluster_location: "HK"
+cluster_language: "zh"
+cluster_locale: "zh_HK"
+cluster_timezone: "Asia/Hong_Kong"
+cluster_domain: "kmchan.internal"
+
+
+cluster_public_domains:
+  - "kmchan.chickenkiller.com"
+  - "kmchan3.duckdns.org"
+
+
