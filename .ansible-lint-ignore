@@ -1,4 +1,5 @@
 # This file contains ignores rule violations for ansible-lint
+cluster.container.yml name[play]
 cluster.network.yml name[play]
 desktop.service.yml name[play]
 desktop.software.looking_glass.yml yaml[line-length]
