@@ -20,6 +20,7 @@
           - { zones: *intranet, service: "mqtt" }
           - { zones: *internet, service: "ssh" }
           - { zones: *internet, service: "wireguard" }
+          - { zones: *internal, port: "4789/udp" }
           - { zones: *internal, port: "18000-18999/tcp" }
           - { zones: *internal, port: "18000-18999/udp" }
           - { zones: *internet, port: "19000-19999/tcp" }

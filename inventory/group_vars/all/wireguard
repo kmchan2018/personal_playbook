@@ -5,8 +5,14 @@ wireguard_peers:
   private:
     oectvm:
       role: "gateway"
+      routes:
+        - subnet: "{{ networks.cluster.subnets.oectvm }}"
+          exclude: [ "server" ]
     server:
       role: "internal"
+      routes:
+        - subnet: "{{ networks.cluster.subnets.server }}"
+          exclude: [ "oectvm" ]
     desktop:
       role: "internal"
       keepalive: true

@@ -31,4 +31,16 @@ networks:
       phone: "192.168.254.129"
       laptop: "192.168.254.130"
 
+  cluster:
+    network: "10.87.0.0/16"
+    netmask: "255.255.0.0"
+    vxlanid: 41
+    subnets:
+      proxies: "10.87.1.0/29"
+      oectvm: "10.87.1.0/24"
+      server: "10.87.3.0/24"
+    devices:
+      oectvm: "10.87.1.1"
+      server: "10.87.3.1"
+
 

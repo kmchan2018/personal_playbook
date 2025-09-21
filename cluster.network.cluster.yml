@@ -1,0 +1,112 @@
+
+
+- name: "Setup Cluster Network"
+  hosts: "cluster"
+  become: true
+  become_user: "root"
+
+  tasks:
+
+    - name: "Setup Cluster Network: Create Cluster Network via Quadlet"
+      containers.podman.podman_network:
+        name: "cluster"
+        state: "quadlet"
+        driver: "bridge"
+        ipam_driver: "host-local"
+        subnet: "{{ networks.cluster.network }}"
+        gateway: "{{ networks.cluster.devices[inventory_hostname] }}"
+        disable_dns: true
+        ip_range: >-
+          {%- set subnet = networks.cluster.subnets[inventory_hostname] -%}
+          {{- subnet | ansible.utils.nthhost(2) -}}-{{- subnet | ansible.utils.nthhost(-2) -}}
+        quadlet_options:
+          - "Options=com.docker.network.bridge.name=cluster"
+          - "Options=mode=unmanaged"
+          - "Options=no_default_route=1"
+          - "PodmanArgs=--route {{ networks.private.network }},{{ networks.cluster.devices[inventory_hostname] }},100"
+          - |-
+              {%- for k, v in wireguard_peers.private.items() if v.role == 'gateway' -%}
+              {%- if loop.first -%}
+              PodmanArgs=--route {{ networks.private.subnets.roadwarrior }},{{ networks.cluster.devices[k] }},50
+              {%- endif -%}
+              {%- endfor -%}
+          - |-
+              {%- set basename = 'cluster' -%}
+              {%- set vxlanid = networks.cluster.vxlanid -%}
+              {%- set vxlanip = networks.private.devices[inventory_hostname] -%}
+              {%- set network = networks.cluster.network -%}
+              {%- set prefix = networks.cluster.network | ansible.utils.ipaddr('prefix') -%}
+              {%- set address = networks.cluster.devices[inventory_hostname] -%}
+              {%- set proxies = networks.cluster.subnets.proxies -%}
+              [Service]
+              ExecStartPre=ip link add {{ basename }} type bridge
+              ExecStartPre=ip link add {{ basename }}X type bridge stp_state 1
+              ExecStartPre=ip link add {{ basename }}U type veth peer name {{ basename }}D
+              {% for peer in groups.cluster if peer != inventory_hostname %}
+              ExecStartPre=ip link add {{ basename }}{{
+                networks.private.devices[peer] | ansible.builtin.split('.') | last
+                }} type vxlan id {{ vxlanid }} local {{ vxlanip }} remote {{
+                networks.private.devices[peer]
+                }} dstport 4789
+              {% endfor %}
+              ExecStartPre=ip link set {{ basename }}D master {{ basename }}
+              ExecStartPre=ip link set {{ basename }}U master {{ basename }}X
+              {% for peer in groups.cluster if peer != inventory_hostname %}
+              ExecStartPre=ip link set {{ basename }}{{
+                networks.private.devices[peer] | ansible.builtin.split('.') | last
+                }} master {{ basename }}X
+              {% endfor %}
+              ExecStartPre=ip link set {{ basename }} up
+              ExecStartPre=ip link set {{ basename }}X up
+              ExecStartPre=ip link set {{ basename }}U up
+              ExecStartPre=ip link set {{ basename }}D up
+              {% for peer in groups.cluster if peer != inventory_hostname %}
+              ExecStartPre=ip link set {{ basename }}{{
+                networks.private.devices[peer] | ansible.builtin.split('.') | last
+                }} up
+              {% endfor %}
+              ExecStartPost=ip addr add {{ address }}/{{ prefix }} dev {{ basename }}
+              ExecStartPost=nft add table bridge podman-{{ basename }}
+              ExecStartPost=nft add chain bridge podman-{{ basename }} main '{ type filter hook forward priority filter; }'
+              ExecStartPost=nft add rule bridge podman-{{ basename }} main meta ibrname ne {{ basename }} accept
+              ExecStartPost=nft add rule bridge podman-{{ basename }} main meta protocol ne ip accept
+              ExecStartPost=nft add rule bridge podman-{{ basename }} main icmp type echo-reply accept
+              ExecStartPost=nft add rule bridge podman-{{ basename }} main icmp type echo-request accept
+              ExecStartPost=nft add rule bridge podman-{{ basename }} main icmp type destination-unreachable accept
+              ExecStartPost=nft add rule bridge podman-{{ basename }} main ct state related,established accept
+              ExecStartPost=nft add rule bridge podman-{{ basename }} main ct state new ip saddr ne {{ network }} accept
+              ExecStartPost=nft add rule bridge podman-{{ basename }} main ct state new ip saddr {{ proxies }} accept
+              ExecStartPost=nft add rule bridge podman-{{ basename }} main drop
+              ExecStopPost=nft delete table bridge podman-{{ basename }}
+              ExecStopPost=ip addr del {{ address }}/{{ prefix }} dev {{ basename }}
+              {% for peer in groups.cluster if peer != inventory_hostname %}
+              ExecStopPost=ip link del {{ basename }}{{
+                networks.private.devices[peer] | ansible.builtin.split('.') | last
+                }}
+              {% endfor %}
+              ExecStopPost=ip link del {{ basename }}U
+              ExecStopPost=ip link del {{ basename }}X
+              ExecStopPost=ip link del {{ basename }}
+          - |-
+              [Install]
+              WantedBy=multi-user.target
+
+    - name: "Setup Cluster Network: Assign Cluster Network to Firewalld Internal Zone"
+      ansible.posix.firewalld:
+        zone: "internal"
+        interface: "cluster"
+        immediate: true
+        permanent: true
+        state: "enabled"
+
+    - name: "Setup Cluster Network: Configure Network Manager to Ignore Cluster Network"
+      ansible.builtin.copy:
+        dest: "/etc/NetworkManager/conf.d/cluster.conf"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |
+          [keyfile]
+          unmanaged-devices+=interface-name:cluster*
+
+
