@@ -1,0 +1,123 @@
+
+
+- name: "Setup Certbot Service"
+  hosts: "oectvm"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    cluster_container_certbot_image_name: "docker.io/certbot/certbot"
+    cluster_container_certbot_image_tag: "v4.2.0"
+
+  tasks:
+
+    - name: "Setup Certbot Service: Pull Docker Image"
+      containers.podman.podman_image:
+        name: "{{ cluster_container_certbot_image_name }}:{{ cluster_container_certbot_image_tag }}"
+
+    - name: "Setup Certbot Service: Create Service Group"
+      ansible.builtin.group:
+        name: "certbot"
+        state: "present"
+        system: true
+      register: "cluster_container_certbot_group"
+
+    - name: "Setup Certbot Service: Create Service User"
+      ansible.builtin.user:
+        name: "certbot"
+        state: "present"
+        group: "certbot"
+        password: "!"
+        system: true
+        home: "/"
+        shell: "/sbin/nologin"
+        comment: "Certbot Service"
+        create_home: false
+      register: "cluster_container_certbot_user"
+
+    - name: "Setup Certbot Service: Create Required Directories"
+      ansible.builtin.file:
+        dest: "{{ item }}"
+        owner: "certbot"
+        group: "certbot"
+        mode: "0770"
+      loop:
+        - "/srv/certbot"
+        - "/var/lib/certbot"
+        - "/var/log/certbot"
+
+    - name: "Setup Certbot Service: Install Configuration File"
+      ansible.builtin.copy:
+        dest: "/srv/certbot/cli.ini"
+        owner: "certbot"
+        group: "certbot"
+        mode: "0664"
+        content: |
+          standalone = true
+          rsa-key-size = 4096
+          staple-ocsp = true
+          agree-tos = true
+          http-01-port = 19000
+
+    - name: "Setup Certbot Service: Install Helper Script"
+      ansible.builtin.copy:
+        dest: "/usr/local/bin/certbot"
+        owner: "root"
+        group: "root"
+        mode: "0755"
+        content: |
+          #!/bin/bash
+          exec podman run --name certbot-cli -it --rm \
+            --user {{ cluster_container_certbot_user.uid }}:{{ cluster_container_certbot_group.gid }} \
+            --uidmap 0:65534:1 --uidmap {{ cluster_container_certbot_user.uid }}:{{ cluster_container_certbot_user.uid }}:1 \
+            --gidmap 0:65534:1 --gidmap {{ cluster_container_certbot_group.gid }}:{{ cluster_container_certbot_group.gid }}:1 \
+            --volume /srv/certbot:/etc/letsencrypt:rw,z \
+            --volume /var/lib/certbot:/var/lib/letsencrypt:rw,z \
+            --volume /var/log/certbot:/var/log/letsencrypt:rw,z \
+            --network systemd-unrestricted \
+            --publish 19000:19000 \
+            --tz {{ cluster_timezone }} \
+            --umask 0002 \
+            {{ cluster_container_certbot_image_name }}:{{ cluster_container_certbot_image_tag }} \
+            "$@"
+
+    - name: "Setup Certbot Service: Create Container Quadlet"
+      containers.podman.podman_container:
+        name: "certbot"
+        state: "quadlet"
+        command: "renew --noninteractive"
+        image: "{{ cluster_container_certbot_image_name }}:{{ cluster_container_certbot_image_tag }}"
+        user: "{{ cluster_container_certbot_user.uid }}:{{ cluster_container_certbot_group.gid }}"
+        uidmap: [ "0:65534:1", "{{ cluster_container_certbot_user.uid }}:{{ cluster_container_certbot_user.uid }}:1" ]
+        gidmap: [ "0:65534:1", "{{ cluster_container_certbot_group.gid }}:{{ cluster_container_certbot_group.gid }}:1" ]
+        memory: "{{ 96 * 2**20 }}"
+        timezone: "{{ cluster_timezone }}"
+        umask: "0002"
+        volumes:
+          - "/srv/certbot:/etc/letsencrypt:rw,z"
+          - "/var/lib/certbot:/var/lib/letsencrypt:rw,z"
+          - "/var/log/certbot:/var/log/letsencrypt:rw,z"
+        network:
+          - "unrestricted.network"
+        ports:
+          - "19000:19000"
+        quadlet_options:
+          - |-
+            [Service]
+            Type=oneshot
+
+    - name: "Setup Certbot Service: Install Systemd Timer"
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/certbot.timer"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |
+          [Timer]
+          OnCalendar=*-*-* 04:00:00
+          Persistent=true
+          [Install]
+          WantedBy=multi-user.target
+
+
