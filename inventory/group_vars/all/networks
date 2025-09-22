@@ -55,4 +55,16 @@ networks:
       oectvm: "10.86.1.1"
       server: "10.86.3.1"
 
+  mosquitto:
+    network: "10.85.0.0/16"
+    netmask: "255.255.0.0"
+    vxlanid: 43
+    subnets:
+      servers: "10.85.0.0/24"
+      oectvm: "10.85.1.0/24"
+      server: "10.85.3.0/24"
+    devices:
+      oectvm: "10.85.1.1"
+      server: "10.85.3.1"
+
 

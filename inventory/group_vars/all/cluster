@@ -15,5 +15,6 @@ cluster_public_domains:
 
 cluster_container_addresses:
   coredns: "{{ networks.coredns.subnets.servers | ansible.utils.ipmath(1) }}"
+  mosquitto: "{{ networks.mosquitto.subnets.servers | ansible.utils.ipmath(1) }}"
 
 
