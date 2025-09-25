@@ -1,0 +1,158 @@
+
+
+- name: "Include Dependent Playbook cluster.network.cluster.yml"
+  import_playbook: "cluster.network.cluster.yml"
+  tags: [ "dependencies" ]
+
+
+- name: "Include Dependent Playbook cluster.container.mosquitto.yml"
+  import_playbook: "cluster.container.mosquitto.yml"
+  tags: [ "dependencies" ]
+
+
+- name: "Setup Home Assistant Service"
+  hosts: &host "oectvm"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    cluster_container_home_assistant_hostname: &name "home-assistant"
+    cluster_container_home_assistant_address_subnet: *host
+    cluster_container_home_assistant_address_offset: &offset 10
+
+    cluster_container_home_assistant_image_name: "ghcr.io/home-assistant/home-assistant"
+    cluster_container_home_assistant_image_tag: "stable"
+
+  tasks:
+
+    - name: "Setup Home Assistant Service: Load Common Secrets"
+      ansible.builtin.include_vars:
+        file: "secrets/cluster.vault"
+
+    - name: "Setup Home Assistant Service: Pull Docker Image"
+      containers.podman.podman_image:
+        name: "{{ cluster_container_home_assistant_image_name }}:{{ cluster_container_home_assistant_image_tag }}"
+
+    - name: "Setup Home Assistant Service: Create Configuration Directory"
+      ansible.builtin.file:
+        dest: "/etc/home_assistant"
+        state: "directory"
+        owner: "root"
+        group: "root"
+        mode: "0755"
+
+    - name: "Setup Home Assistant Service: Install Authentication Script"
+      ansible.builtin.copy:
+        dest: "/etc/home_assistant/authenticate"
+        owner: "root"
+        group: "root"
+        mode: "0750"
+        content: |
+          #!/bin/bash
+          if [[ "x$username" == "x{{ cluster_admin_username }}" && "x$password" == "x{{ cluster_admin_password }}" ]]; then
+            echo "name = {{ cluster_admin_display }}"
+            echo "group = system-admin"
+            exit 0
+          elif [[ "x$username" == "x{{ cluster_user_username }}" && "x$password" == "x{{ cluster_user_password }}" ]]; then
+            echo "name = {{ cluster_user_display }}"
+            echo "group = system-users"
+            exit 0
+          else
+            exit 1
+          fi
+
+    - name: "Setup Home Assistant Service: Create Network Quadlet"
+      containers.podman.podman_network:
+        name: "home-assistant"
+        state: "quadlet"
+        driver: "macvlan"
+        ipam_driver: "host-local"
+        opt:
+          no_default_route: "1"
+        quadlet_options:
+          - |-
+            [Install]
+            WantedBy=multi-user.target
+
+    - name: "Setup Home Assistant Service: Create Container Quadlet"
+      containers.podman.podman_container:
+        name: "home-assistant"
+        state: "quadlet"
+        image: "{{ cluster_container_home_assistant_image_name }}:{{ cluster_container_home_assistant_image_tag }}"
+        memory: "{{ 2 * 2**30 }}"
+        timezone: "{{ cluster_timezone }}"
+        volumes:
+          - "/etc/home_assistant:/config:rw,nodev,nosuid,z"
+        network:
+          - "unrestricted.network"
+          - "cluster.network:ip={{ address }}"
+          - "mosquitto.network"
+          - "home-assistant.network:ip={{ networks.home.devices.home_assistant }},interface_name=intranet"
+        env:
+          TZ: "{{ cluster_timezone }}"
+        quadlet_options:
+          - |-
+            [Service]
+            Restart=always
+            RestartSec=5
+            RestartSteps=10
+            RestartMaxDelaySec=305
+          - |-
+            [Install]
+            WantedBy=multi-user.target
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_home_assistant_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_home_assistant_address_offset) }}"
+
+
+- name: "Setup Home Assistant Service"
+  hosts: "all"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    cluster_container_home_assistant_hostname: *name
+    cluster_container_home_assistant_address_subnet: *host
+    cluster_container_home_assistant_address_offset: *offset
+
+  tasks:
+
+    - name: "Setup Home Assistant Service: Insert Opening Marker to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        value: "# BEGIN ANSIBLE MANAGED BLOCK (cluster)"
+
+    - name: "Setup Home Assistant Service: Insert Closing Marker to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        value: "# END ANSIBLE MANAGED BLOCK (cluster)"
+        insertafter: '^# BEGIN ANSIBLE MANAGED BLOCK \(cluster\)$'
+
+    - name: "Setup Home Assistant Service: Add Hostname to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        regexp: '\s{{ cluster_container_home_assistant_hostname }}\.{{ cluster_domain | regex_escape }}$'
+        value: "{{ address }} {{ cluster_container_home_assistant_hostname }}.{{ cluster_domain }}"
+        insertbefore: '^# END ANSIBLE MANAGED BLOCK \(cluster\)$'
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_home_assistant_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_home_assistant_address_offset) }}"
+
+    - name: "Setup Home Assistant Service: Add Hostname to CoreDNS Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/coredns/hosts"
+        state: "present"
+        regexp: '\s{{ cluster_container_home_assistant_hostname }}\.{{ cluster_domain | regex_escape }}$'
+        value: "{{ address }} {{ cluster_container_home_assistant_hostname }}.{{ cluster_domain }}"
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_home_assistant_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_home_assistant_address_offset) }}"
+      register: "result"
+      failed_when: "result.rc is defined and result.rc != 0 and result.rc != 257"
+
+

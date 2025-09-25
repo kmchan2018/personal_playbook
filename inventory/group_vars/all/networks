@@ -11,6 +11,7 @@ networks:
       oectvm: "192.168.1.14"
       server: "192.168.1.10"
       desktop: "192.168.1.11"
+      home_assistant: "192.168.1.249"
 
   backhaul:
     network: "192.168.253.0/24"
