@@ -10,7 +10,6 @@ desktop.system.yml name[play]
 oectvm.software.yml name[play]
 oectvm.system.yml name[play]
 oectvm.system.epel.yml no-changed-when
-server.service.mosquitto.yml yaml[line-length]
 server.service.yml name[play]
 server.software.yml name[play]
 server.system.portknock.yml no-changed-when
