@@ -1,0 +1,148 @@
+
+
+- name: "Include Dependent Playbook cluster.network.cluster.yml"
+  import_playbook: "cluster.network.cluster.yml"
+  tags: [ "dependencies" ]
+
+
+- name: "Setup LibreTranslate Service"
+  hosts: &host "server"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    cluster_container_libretranslate_hostname: &name "translate"
+    cluster_container_libretranslate_address_subnet: *host
+    cluster_container_libretranslate_address_offset: &offset 91
+
+    cluster_container_libretranslate_image_name: "docker.io/libretranslate/libretranslate"
+    cluster_container_libretranslate_image_tag: "latest"
+
+  tasks:
+
+    - name: "Setup LibreTranslate Service: Pull Docker Image"
+      containers.podman.podman_image:
+        name: "{{ cluster_container_libretranslate_image_name }}:{{ cluster_container_libretranslate_image_tag }}"
+
+    - name: "Setup LibreTranslate Service: Create Service Group"
+      ansible.builtin.group:
+        name: "libretranslate"
+        state: "present"
+        system: true
+      register: "cluster_container_libretranslate_group"
+
+    - name: "Setup LibreTranslate Service: Create Service Account"
+      ansible.builtin.user:
+        name: "libretranslate"
+        state: "present"
+        group: "libretranslate"
+        password: "!"
+        system: true
+        home: "/"
+        shell: "/sbin/nologin"
+        comment: "LibreTranslate Service"
+        create_home: false
+      register: "cluster_container_libretranslate_user"
+
+    - name: "Setup LibreTranslate Service: Create Configuration Directory"
+      ansible.builtin.file:
+        dest: "/etc/libretranslate"
+        state: "directory"
+        owner: "libretranslate"
+        group: "libretranslate"
+        mode: "0750"
+
+    - name: "Setup LibreTranslate Service: Create Data Directory"
+      ansible.builtin.file:
+        dest: "/var/lib/libretranslate"
+        state: "directory"
+        owner: "libretranslate"
+        group: "libretranslate"
+        mode: "0755"
+
+    - name: "Setup LibreTranslate Service: Create Container Quadlet"
+      containers.podman.podman_container:
+        name: "libretranslate"
+        state: "quadlet"
+        image: "{{ cluster_container_libretranslate_image_name }}:{{ cluster_container_libretranslate_image_tag }}"
+        command: "--port 80"
+        user: "1032:1032"
+        uidmap: [ "0:65534:1", "1032:{{ cluster_container_libretranslate_user.uid }}:1" ]
+        gidmap: [ "0:65534:1", "1032:{{ cluster_container_libretranslate_group.gid }}:1" ]
+        memory: "{{ 4 * 2**30 }}"
+        timezone: "{{ cluster_timezone }}"
+        capabilities: [ "CAP_NET_BIND_SERVICE" ]
+        volumes:
+          - "/etc/libretranslate:/app/db:rw,nodev,noexec,nosuid,z"
+          - "/var/lib/libretranslate:/home/libretranslate/.local:rw,nodev,noexec,nosuid,z"
+        network:
+          - "unrestricted.network"
+          - "cluster.network:ip={{ address }}"
+        env:
+          TZ: "{{ cluster_timezone }}"
+        quadlet_options:
+          - |-
+            [Service]
+            Restart=always
+            RestartSec=5
+            RestartSteps=10
+            RestartMaxDelaySec=305
+          - |-
+            [Install]
+            WantedBy=multi-user.target
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_libretranslate_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_libretranslate_address_offset) }}"
+
+
+- name: "Setup LibreTranslate Service"
+  hosts: "all"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    cluster_container_libretranslate_hostname: *name
+    cluster_container_libretranslate_address_subnet: *host
+    cluster_container_libretranslate_address_offset: *offset
+
+  tasks:
+
+    - name: "Setup LibreTranslate Service: Insert Opening Marker to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        value: "# BEGIN ANSIBLE MANAGED BLOCK (cluster)"
+
+    - name: "Setup LibreTranslate Service: Insert Closing Marker to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        value: "# END ANSIBLE MANAGED BLOCK (cluster)"
+        insertafter: '^# BEGIN ANSIBLE MANAGED BLOCK \(cluster\)$'
+
+    - name: "Setup LibreTranslate Service: Add Hostname to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        regexp: '\s{{ cluster_container_libretranslate_hostname }}\.{{ cluster_domain | regex_escape }}$'
+        value: "{{ address }} {{ cluster_container_libretranslate_hostname }}.{{ cluster_domain }}"
+        insertbefore: '^# END ANSIBLE MANAGED BLOCK \(cluster\)$'
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_libretranslate_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_libretranslate_address_offset) }}"
+
+    - name: "Setup LibreTranslate Service: Add Hostname to CoreDNS Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/coredns/hosts"
+        state: "present"
+        regexp: '\s{{ cluster_container_libretranslate_hostname }}\.{{ cluster_domain | regex_escape }}$'
+        value: "{{ address }} {{ cluster_container_libretranslate_hostname }}.{{ cluster_domain }}"
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_libretranslate_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_libretranslate_address_offset) }}"
+      register: "result"
+      failed_when: "result.rc is defined and result.rc != 0 and result.rc != 257"
+
+
