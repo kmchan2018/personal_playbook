@@ -4,5 +4,6 @@
 - import_playbook: "cluster.container.coredns.yml"
 - import_playbook: "cluster.container.ddns_updater.yml"
 - import_playbook: "cluster.container.mosquitto.yml"
+- import_playbook: "cluster.container.zigbee2mqtt.yml"
 
 
