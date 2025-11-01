@@ -68,4 +68,16 @@ networks:
       oectvm: "10.85.1.1"
       server: "10.85.3.1"
 
+  postgresql:
+    network: "10.84.0.0/16"
+    netmask: "255.255.0.0"
+    vxlanid: 44
+    subnets:
+      servers: "10.84.0.0/24"
+      oectvm: "10.84.1.0/24"
+      server: "10.84.3.0/24"
+    devices:
+      oectvm: "10.84.1.1"
+      server: "10.84.3.1"
+
 

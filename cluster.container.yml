@@ -7,6 +7,7 @@
 - import_playbook: "cluster.container.it_tools.yml"
 - import_playbook: "cluster.container.libretranslate.yml"
 - import_playbook: "cluster.container.mosquitto.yml"
+- import_playbook: "cluster.container.postgresql.yml"
 - import_playbook: "cluster.container.zigbee2mqtt.yml"
 
 
