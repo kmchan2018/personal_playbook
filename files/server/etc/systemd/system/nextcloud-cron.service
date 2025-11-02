@@ -1,8 +1,0 @@
-
-[Unit]
-Description=Execute cron job for Nextcloud Service
-
-[Service]
-Type=oneshot
-ExecStart=podman exec --user 33:33 --workdir /var/www/html systemd-nextcloud php --define apc.enable_cli=1 -f /var/www/html/cron.php
-

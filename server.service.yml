@@ -4,6 +4,5 @@
 - import_playbook: "server.service.caddy.yml"
 - import_playbook: "server.service.esphome.yml"
 - import_playbook: "server.service.lldap.yml"
-- import_playbook: "server.service.nextcloud.yml"
 
 
