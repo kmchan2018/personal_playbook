@@ -1,0 +1,401 @@
+
+
+- name: "Include Dependent Playbook cluster.network.cluster.yml"
+  import_playbook: "cluster.network.cluster.yml"
+  tags: [ "dependencies" ]
+
+
+- name: "Include Dependent Playbook cluster.container.postgresql.yml"
+  import_playbook: "cluster.container.postgresql.yml"
+  tags: [ "dependencies" ]
+
+
+- name: "Setup Nextcloud Service"
+  hosts: &host "server"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    cluster_container_nextcloud_hostname: &name "nextcloud"
+    cluster_container_nextcloud_address_subnet: *host
+    cluster_container_nextcloud_address_offset: &offset 20
+
+    cluster_container_nextcloud_image_name: "docker.io/library/nextcloud"
+    cluster_container_nextcloud_image_tag: "32"
+
+    cluster_container_nextcloud_redis_image_name: "docker.io/library/redis"
+    cluster_container_nextcloud_redis_image_tag: "latest"
+
+    cluster_container_nextcloud_config:
+      system:
+        dbtype: "pgsql"
+        dbhost: "{{ cluster_container_addresses.postgresql }}"
+        dbname: "nextcloud"
+        dbuser: "nextcloud"
+        dbpassword: "{{ cluster_container_nextcloud_database_password }}"
+        dbpersistent: true
+        redis:
+          host: "nextcloud-redis"
+          port: 6379
+        trusted_proxies:
+          - "{{ networks.cluster.network }}"
+        trusted_domains: >-
+          {{ ([
+            "localhost",
+            cluster_container_nextcloud_hostname ~ "." ~ cluster_domain,
+            cluster_public_domains
+          ]) | ansible.builtin.flatten }}
+        default_language: "{{ cluster_language }}"
+        default_locale: "{{ cluster_locale }}"
+        default_phone_region: "{{ cluster_location }}"
+        default_timezone: "{{ cluster_timezone }}"
+        maintenance_window_start: 18
+        skeletondirectory: ""
+        templatedirectory: ""
+
+  tasks:
+
+    - name: "Setup Nextcloud Service: Load Common Secrets"
+      ansible.builtin.include_vars:
+        file: "secrets/cluster.vault"
+
+    - name: "Setup Nextcloud Service: Load Service Secrets"
+      ansible.builtin.include_vars:
+        file: "secrets/cluster.container.nextcloud.vault"
+
+    - name: "Setup Nextcloud Service: Find Existing Data Directory"
+      ansible.builtin.stat:
+        path: "/srv/nextcloud"
+      register: "cluster_container_nextcloud_status"
+
+    - name: "Setup Nextcloud Service: Pull Docker Image"
+      containers.podman.podman_image:
+        name: "{{ cluster_container_nextcloud_image_name }}:{{ cluster_container_nextcloud_image_tag }}"
+
+    - name: "Setup Nextcloud Service: Pull Redis Docker Image"
+      containers.podman.podman_image:
+        name: "{{ cluster_container_nextcloud_redis_image_name }}:{{ cluster_container_nextcloud_redis_image_tag }}"
+
+    - name: "Setup Nextcloud Service: Create Service Group"
+      ansible.builtin.group:
+        name: "nextcloud"
+        state: "present"
+        system: true
+        gid: >-
+          {%- if cluster_container_nextcloud_status.stat.exists is false -%}
+            {{- omit -}}
+          {%- elif cluster_container_nextcloud_status.stat.gr_name is defined -%}
+            {{- omit -}}
+          {%- else -%}
+            {{- cluster_container_nextcloud_status.stat.gid -}}
+          {%- endif -%}
+      register: "cluster_container_nextcloud_group"
+
+    - name: "Setup Nextcloud Service: Create Service Account"
+      ansible.builtin.user:
+        name: "nextcloud"
+        state: "present"
+        group: "nextcloud"
+        password: "!"
+        system: true
+        home: "/"
+        shell: "/sbin/nologin"
+        comment: "Nextcloud Service"
+        create_home: false
+        uid: >-
+          {%- if cluster_container_nextcloud_status.stat.exists is false -%}
+            {{- omit -}}
+          {%- elif cluster_container_nextcloud_status.stat.pw_name is defined -%}
+            {{- omit -}}
+          {%- else -%}
+            {{- cluster_container_nextcloud_status.stat.uid -}}
+          {%- endif -%}
+      register: "cluster_container_nextcloud_user"
+
+    - name: "Setup Nextcloud Service: Check Data Directory Ownership Issue"
+      ansible.builtin.fail:
+        msg: >-
+          Data directory /srv/nextcloud exists but has broken ownership.
+          It should be owned by nextcloud:nextcloud (
+          {{ cluster_container_nextcloud_user.uid }}:
+          {{ cluster_container_nextcloud_group.gid }}
+          ). However, it is currently owned by
+          {{ cluster_container_nextcloud_status.stat.pw_name }}:
+          {{ cluster_container_nextcloud_status.stat.gr_name }} (
+          {{ cluster_container_nextcloud_status.stat.uid }}:
+          {{ cluster_container_nextcloud_status.stat.gid }}
+          ). Review and correct the ownership ownership of the data
+          directory and its contents accordingly.
+      when: >-
+        cluster_container_nextcloud_status.stat.exists is true and
+        ((
+          cluster_container_nextcloud_status.stat.pw_name is defined and
+          cluster_container_nextcloud_status.stat.pw_name != 'nextcloud'
+          ) or (
+          cluster_container_nextcloud_status.stat.gr_name is defined and
+          cluster_container_nextcloud_status.stat.gr_name != 'nextcloud'
+        ))
+
+    - name: "Setup Nextcloud Service: Create Configuration Directory"
+      ansible.builtin.file:
+        dest: "{{ item }}"
+        state: "directory"
+        owner: "nextcloud"
+        group: "nextcloud"
+        mode: "0755"
+      loop:
+        - "/etc/nextcloud"
+        - "/etc/nextcloud/secrets"
+
+    - name: "Setup Nextcloud Service: Create Data Directory"
+      ansible.builtin.file:
+        dest: "{{ item }}"
+        state: "directory"
+        owner: "nextcloud"
+        group: "nextcloud"
+        mode: "0755"
+      loop:
+        - "/srv/nextcloud"
+        - "/srv/nextcloud/html"
+        - "/var/lib/nextcloud"
+
+    - name: "Setup Nextcloud Service: Create Private Data Directory"
+      ansible.builtin.file:
+        dest: "{{ item }}"
+        state: "directory"
+        owner: "nextcloud"
+        group: "nextcloud"
+        mode: "0750"
+      loop:
+        - "/srv/nextcloud/data"
+        - "/var/lib/nextcloud/redis"
+
+    - name: "Setup Nextcloud Service: Create Configuration File"
+      ansible.builtin.copy:
+        dest: "/etc/nextcloud/config.json"
+        owner: "nextcloud"
+        group: "nextcloud"
+        mode: "0600"
+        content: "{{ cluster_container_nextcloud_config | ansible.builtin.to_json }}"
+
+    - name: "Setup Nextcloud Service: Create Hook Script"
+      ansible.builtin.copy:
+        dest: "/etc/nextcloud/hook"
+        owner: "nextcloud"
+        group: "nextcloud"
+        mode: "0755"
+        content: |-
+          #!/bin/bash
+
+          cd "/var/www/html"
+
+          echo "Importing configuration..."
+          ./occ config:import /etc/nextcloud/config.json
+
+          echo "Fixing database problems..."
+          ./occ db:add-missing-primary-keys
+          ./occ db:add-missing-columns
+          ./occ db:add-missing-indices
+
+    - name: "Setup Nextcloud Service: Create Database Password File"
+      ansible.builtin.copy:
+        dest: "/etc/nextcloud/secrets/postgres_password"
+        owner: "nextcloud"
+        group: "nextcloud"
+        mode: "0600"
+        content: "{{ cluster_container_nextcloud_database_password }}"
+
+    - name: "Setup Nextcloud Service: Create Admin Password File"
+      ansible.builtin.copy:
+        dest: "/etc/nextcloud/secrets/admin_password"
+        owner: "nextcloud"
+        group: "nextcloud"
+        mode: "0600"
+        content: "{{ cluster_admin_password }}"
+
+    - name: "Setup Nextcloud Service: Create Network Quadlet"
+      containers.podman.podman_network:
+        name: "nextcloud"
+        state: "quadlet"
+        driver: "bridge"
+        internal: true
+        opt:
+          isolate: true
+          no_default_route: "1"
+        quadlet_options:
+          - |-
+            [Install]
+            WantedBy=multi-user.target
+
+    - name: "Setup Nextcloud Service: Create Redis Container Quadlet"
+      containers.podman.podman_container:
+        name: "nextcloud-redis"
+        state: "quadlet"
+        image: "{{ cluster_container_nextcloud_redis_image_name }}:{{ cluster_container_nextcloud_redis_image_tag }}"
+        user: "{{ cluster_container_nextcloud_user.uid }}:{{ cluster_container_nextcloud_group.gid }}"
+        uidmap: [ "0:65534:1", "{{ cluster_container_nextcloud_user.uid }}:{{ cluster_container_nextcloud_user.uid }}:1" ]
+        gidmap: [ "0:65534:1", "{{ cluster_container_nextcloud_group.gid }}:{{ cluster_container_nextcloud_group.gid }}:1" ]
+        memory: "{{ 1 * 2**30 }}"
+        timezone: "{{ cluster_timezone }}"
+        volumes: [ "/var/lib/nextcloud/redis:/data:rw,nodev,noexec,nosuid,z" ]
+        network: [ "nextcloud.network" ]
+        env:
+          TZ: "{{ cluster_timezone }}"
+        quadlet_options:
+          - |-
+            [Install]
+            WantedBy=multi-user.target
+
+    - name: "Setup Nextcloud Service: Create Container Quadlet"
+      containers.podman.podman_container:
+        name: "nextcloud"
+        state: "quadlet"
+        image: "{{ cluster_container_nextcloud_image_name }}:{{ cluster_container_nextcloud_image_tag }}"
+        uidmap: [ "0:0:1", "33:{{ cluster_container_nextcloud_user.uid }}:1" ]
+        gidmap: [ "0:0:1", "33:{{ cluster_container_nextcloud_group.gid }}:1" ]
+        memory: "{{ 2 * 2**30 }}"
+        timezone: "{{ cluster_timezone }}"
+        capabilities: [ "CAP_NET_BIND_SERVICE" ]
+        volumes:
+          - "/etc/nextcloud:/etc/nextcloud:ro,nodev,noexec,nosuid,z"
+          - "/etc/nextcloud/hook:/docker-entrypoint-hooks.d/before-starting/01-hook.sh:ro,nodev,nosuid,z"
+          - "/srv/nextcloud/html:/var/www/html:rw,nodev,nosuid,z"
+          - "/srv/nextcloud/data:/var/www/data:rw,nodev,noexec,nosuid,z"
+        network:
+          - "unrestricted.network"
+          - "cluster.network:ip={{ address }}"
+          - "postgresql.network"
+          - "nextcloud.network"
+        env:
+          TZ: "{{ cluster_timezone }}"
+          NEXTCLOUD_DATA_DIR: "/var/www/data"
+          TRUSTED_PROXIES: "{{ networks.cluster.network }}"
+          POSTGRES_HOST: "{{ cluster_container_addresses.postgresql }}"
+          POSTGRES_DB: "nextcloud"
+          POSTGRES_USER: "nextcloud"
+          POSTGRES_PASSWORD_FILE: "/etc/nextcloud/secrets/postgres_password"
+          REDIS_HOST: "nextcloud-redis"
+          NEXTCLOUD_ADMIN_USER: "{{ cluster_admin_username }}"
+          NEXTCLOUD_ADMIN_PASSWORD_FILE: "/etc/nextcloud/secrets/nextcloud_admin_password"
+          NEXTCLOUD_INIT_HTACCESS: "1"
+          NEXTCLOUD_TRUSTED_DOMAINS: "{{ cluster_container_nextcloud_hostname }}.{{ cluster_domain }}"
+        quadlet_options:
+          - |-
+            [Unit]
+            Requires=nextcloud-redis.service
+            After=nextcloud-redis.service
+          - |-
+            [Service]
+            Restart=always
+            RestartSec=5
+            RestartSteps=10
+            RestartMaxDelaySec=305
+          - |-
+            [Install]
+            WantedBy=multi-user.target
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_nextcloud_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_nextcloud_address_offset) }}"
+
+    - name: "Setup Nextcloud Service: Install Cron Timer Files"
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/nextcloud-cron.timer"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |-
+          [Timer]
+          OnCalendar=*:0/5
+          Persistent=true
+          [Install]
+          WantedBy=timers.target
+
+    - name: "Setup Nextcloud Service: Install Cron Service Files"
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/nextcloud-cron.service"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |-
+          [Service]
+          Type=oneshot
+          ExecCondition=podman container inspect -f '{{ "{{" }}.Name{{ "}}" }}' nextcloud
+          ExecStart=podman exec --user 33:33 --workdir /var/www/html nextcloud {{ ''
+            }} php --define apc.enable_cli=1 -f /var/www/html/cron.php
+
+    - name: "Setup Nextcloud Service: Enable Cron Timer"
+      ansible.builtin.systemd_service:
+        name: "nextcloud-cron.timer"
+        enabled: true
+        daemon-reload: true
+
+    - name: "Setup Nextcloud Service: Create PostgreSQL User"
+      community.postgresql.postgresql_user:
+        name: "nextcloud"
+        state: "present"
+        password: "{{ cluster_container_nextcloud_database_password }}"
+        login_host: "localhost"
+        login_port: 5432
+        login_user: "postgres"
+
+    - name: "Setup Nextcloud Service: Create PostgreSQL Database"
+      community.postgresql.postgresql_db:
+        name: "nextcloud"
+        state: "present"
+        owner: "nextcloud"
+        login_host: "localhost"
+        login_port: 5432
+        login_user: "postgres"
+
+
+- name: "Setup Nextcloud Service"
+  hosts: "all"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    cluster_container_nextcloud_hostname: *name
+    cluster_container_nextcloud_address_subnet: *host
+    cluster_container_nextcloud_address_offset: *offset
+
+  tasks:
+
+    - name: "Setup Nextcloud Service: Insert Opening Marker to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        value: "# BEGIN ANSIBLE MANAGED BLOCK (cluster)"
+
+    - name: "Setup Nextcloud Service: Insert Closing Marker to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        value: "# END ANSIBLE MANAGED BLOCK (cluster)"
+        insertafter: '^# BEGIN ANSIBLE MANAGED BLOCK \(cluster\)$'
+
+    - name: "Setup Nextcloud Service: Add Hostname to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        regexp: '\s{{ cluster_container_nextcloud_hostname }}\.{{ cluster_domain | regex_escape }}$'
+        value: "{{ address }} {{ cluster_container_nextcloud_hostname }}.{{ cluster_domain }}"
+        insertbefore: '^# END ANSIBLE MANAGED BLOCK \(cluster\)$'
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_nextcloud_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_nextcloud_address_offset) }}"
+
+    - name: "Setup Nextcloud Service: Add Hostname to CoreDNS Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/coredns/hosts"
+        state: "present"
+        regexp: '\s{{ cluster_container_nextcloud_hostname }}\.{{ cluster_domain | regex_escape }}$'
+        value: "{{ address }} {{ cluster_container_nextcloud_hostname }}.{{ cluster_domain }}"
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_nextcloud_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_nextcloud_address_offset) }}"
+      register: "result"
+      failed_when: "result.rc is defined and result.rc != 0 and result.rc != 257"
+
+

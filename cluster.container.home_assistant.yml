@@ -36,7 +36,7 @@
 
     - name: "Setup Home Assistant Service: Create Configuration Directory"
       ansible.builtin.file:
-        dest: "/etc/home_assistant"
+        dest: "/srv/home_assistant"
         state: "directory"
         owner: "root"
         group: "root"
@@ -44,7 +44,7 @@
 
     - name: "Setup Home Assistant Service: Install Authentication Script"
       ansible.builtin.copy:
-        dest: "/etc/home_assistant/authenticate"
+        dest: "/srv/home_assistant/authenticate"
         owner: "root"
         group: "root"
         mode: "0750"
@@ -83,7 +83,7 @@
         memory: "{{ 2 * 2**30 }}"
         timezone: "{{ cluster_timezone }}"
         volumes:
-          - "/etc/home_assistant:/config:rw,nodev,nosuid,z"
+          - "/srv/home_assistant:/config:rw,nodev,nosuid,z"
         network:
           - "unrestricted.network"
           - "cluster.network:ip={{ address }}"
