@@ -2,7 +2,6 @@
 
 - import_playbook: "server.service.authelia.yml"
 - import_playbook: "server.service.caddy.yml"
-- import_playbook: "server.service.esphome.yml"
 - import_playbook: "server.service.lldap.yml"
 
 
