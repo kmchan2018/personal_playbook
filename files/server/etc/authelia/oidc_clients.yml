@@ -1,9 +1,0 @@
-
-identity_providers:
-  oidc:
-    clients:
-      - client_id: "dummy"
-        client_name: "Dummy Client"
-        public: true
-# END CLIENT LIST
-
