@@ -8,5 +8,11 @@ wireguard_peers:
     desktop:
       role: "internal"
       keepalive: true
+    phone:
+      role: "roadwarrior"
+      keepalive: true
+    laptop:
+      role: "roadwarrior"
+      keepalive: true
 
 

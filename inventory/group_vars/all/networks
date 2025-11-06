@@ -21,8 +21,12 @@ networks:
   private:
     network: "192.168.254.0/24"
     netmask: "255.255.255.0"
+    subnets:
+      roadwarrior: "192.168.254.128/25"
     devices:
       server: "192.168.254.3"
       desktop: "192.168.254.4"
+      phone: "192.168.254.129"
+      laptop: "192.168.254.130"
 
 
