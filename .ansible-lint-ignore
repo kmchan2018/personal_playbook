@@ -12,5 +12,4 @@ oectvm.system.yml name[play]
 oectvm.system.epel.yml no-changed-when
 server.service.yml name[play]
 server.software.yml name[play]
-server.system.portknock.yml no-changed-when
 server.system.yml name[play]
