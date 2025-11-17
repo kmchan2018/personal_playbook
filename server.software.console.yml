@@ -15,13 +15,10 @@
           - "curl"
           - "git"
           - "htop"
-          - "innoextract"
-          - "inxi"
           - "jq"
           - "lshw"
           - "mc"
           - "net-tools"
-          - "neofetch"
           - "nvtop"
           - "openssh"
           - "p7zip"
@@ -39,7 +36,6 @@
           - "unrar-free"
           - "vim"
           - "wget"
-          - "yt-dlp"
         state: "latest"
 
 
