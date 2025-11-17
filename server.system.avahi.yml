@@ -5,55 +5,10 @@
   become: true
   become_user: "root"
 
-  vars:
-
-    system_avahi_interfaces: [ "enp0s31f6" ]
-
   tasks:
 
-    - name: "Configure Avahi: Install Packages from Distribution"
-      ansible.builtin.dnf:
-        name:
-          - "avahi"
-          - "avahi-tools"
-          - "nss-mdns"
-        state: "latest"
-
-    - name: "Configure Avahi: Enable Avahi Daemon"
-      ansible.builtin.systemd_service:
-        name: "avahi-daemon.service"
-        state: "started"
-        enabled: true
-        daemon_reload: true
-
-    - name: "Configure Avahi: Enable Reflector Support"
-      community.general.ini_file:
-        path: "/etc/avahi/avahi-daemon.conf"
-        state: "present"
-        section: "reflector"
-        option: "enable-reflector"
-        value: "yes"
-        no_extra_spaces: true
-        create: false
-
-    - name: "Configure Avahi: Enable Avahi on Upstream Interface"
-      ansible.builtin.lineinfile:
-        path: "/etc/avahi/avahi-daemon.conf"
-        create: false
-        state: "present"
-        regexp: "{{ item.regexp }}"
-        line: "{{ item.line }}"
-        backrefs: "{{ item.backrefs }}"
-        insertafter: '^\[server\]\s*$'
-      loop:
-        - regexp: '^[#%].*allow-interfaces\s*=.*$'
-          line: 'allow-interfaces={{ ansible_default_ipv4.interface }}'
-          backrefs: true
-        - regexp: '^\s*allow-interfaces\s*=\s*$'
-          line: 'allow-interfaces={{ ansible_default_ipv4.interface }}'
-          backrefs: true
-        - regexp: '^\s*allow-interfaces\s*=\s*((?!(\s*[A-Za-z0-9\-\_]+\s*,)*\s*podman0\s*(,\s*[A-Za-z0-9\-\_]+\s*)*).*)\s*$'
-          line: 'allow-interfaces=\1, {{ ansible_default_ipv4.interface }}'
-          backrefs: true
+    - name: "Configure Avahi"
+      ansible.builtin.import_tasks:
+        file: "tasks/common.system.avahi.yml"
 
 
