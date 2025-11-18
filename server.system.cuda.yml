@@ -1,0 +1,90 @@
+
+
+- name: "Include Dependent Playbook server.system.epel.yml"
+  import_playbook: "server.system.epel.yml"
+  tags: [ "dependencies" ]
+
+
+- name: "Configure CUDA"
+  hosts: "server"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    system_cuda_driver_version: 580
+
+  tasks:
+
+    - name: "Configure CUDA: Enable Nvidia Repository"
+      ansible.builtin.get_url:
+        url: "https://developer.download.nvidia.com/compute/cuda/repos/{{ distro }}/{{ arch }}/cuda-{{ distro }}.repo"
+        dest: "/etc/yum.repos.d/cuda-{{ distro }}.repo"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+      vars:
+        distro: "rhel{{ ansible_distribution_major_version }}"
+        arch: "{{ ansible_architecture }}"
+
+    - name: "Configure CUDA: Install Video Driver and CUDA Tools from Nvidia Repository"
+      ansible.builtin.dnf:
+        name:
+          - "kmod-nvidia-latest-dkms{{ suffix }}"
+          - "libnvidia-container-tools"
+          - "libnvidia-container1"
+          - "nvidia-driver-cuda{{ suffix }}"
+          - "nvidia-container-toolkit"
+          - "nvidia-container-toolkit-base"
+          - "python3-dnf-plugin-versionlock"
+        state: "latest"
+      vars:
+        suffix: "{% if system_cuda_driver_version is defined %}-{{ system_cuda_driver_version }}.*.*{% endif %}"
+
+    - name: "Configure CUDA: Lock Nvidia Video Driver Version"
+      ansible.builtin.blockinfile:
+        dest: "/etc/dnf/plugins/versionlock.list"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        marker: "# {mark} Nvidia Driver Version Lock Options"
+        content: |-
+          kmod-nvidia-latest-dkms-3:{{ system_cuda_driver_version }}*
+          kmod-nvidia-open-dkms-3:{{ system_cuda_driver_version }}*
+          libnvidia-cfg-3:{{ system_cuda_driver_version }}*
+          libnvidia-fbc-3:{{ system_cuda_driver_version }}*
+          libnvidia-gpucomp-3:{{ system_cuda_driver_version }}*
+          libnvidia-ml-3:{{ system_cuda_driver_version }}*
+          libnvidia-nscq-3:{{ system_cuda_driver_version }}*
+          libnvsdm-3:{{ system_cuda_driver_version }}*
+          libnvsdm-devel-3:{{ system_cuda_driver_version }}*
+          nvidia-driver-3:{{ system_cuda_driver_version }}*
+          nvidia-driver-cuda-3:{{ system_cuda_driver_version }}*
+          nvidia-driver-cuda-libs-3:{{ system_cuda_driver_version }}*
+          nvidia-driver-libs-3:{{ system_cuda_driver_version }}*
+          nvidia-fabricmanager-3:{{ system_cuda_driver_version }}*
+          nvidia-fabricmanager-devel-3:{{ system_cuda_driver_version }}*
+          nvidia-imex-3:{{ system_cuda_driver_version }}*
+          nvidia-kmod-common-3:{{ system_cuda_driver_version }}*
+          nvidia-libXNVCtrl-3:{{ system_cuda_driver_version }}*
+          nvidia-libXNVCtrl-devel-3:{{ system_cuda_driver_version }}*
+          nvidia-modprobe-3:{{ system_cuda_driver_version }}*
+          nvidia-open-3:{{ system_cuda_driver_version }}*
+          nvidia-persistenced-3:{{ system_cuda_driver_version }}*
+          nvidia-settings-3:{{ system_cuda_driver_version }}*
+          nvidia-xconfig-3:{{ system_cuda_driver_version }}*
+          nvlink5-3:{{ system_cuda_driver_version }}*
+          xorg-x11-nvidia-3:{{ system_cuda_driver_version }}*
+      when: "system_cuda_driver_version is defined"
+
+    - name: "Configure CUDA: Disable Nouveau Driver"
+      ansible.builtin.copy:
+        dest: "/etc/modprobe.d/nvidia.conf"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |-
+          blacklist nouveau
+          options nouveau modeset=0
+
+
