@@ -11,8 +11,8 @@
     ifname: "wg0"
     method4: "manual"
     ip4: >-
-      {{- networks.private.devices[inventory_hostname] -}}/
-      {{- networks.private.network | ansible.utils.ipaddr('prefix') -}}
+      {{- networks.private.devices[inventory_hostname]
+      -}}/{{- networks.private.network | ansible.utils.ipaddr('prefix') -}}
     wireguard:
       listen-port: 51820
       private-key: "{{ wireguard_keypairs.private[inventory_hostname].private_key }}"
@@ -49,7 +49,7 @@
           {%- endif -%}
         {%- endfor -%}
       {%- endif -%}
-  loop: "{{ wireguard_peers.private.keys() | difference([ inventory_hostname ]) }}"
+  loop: "{{ wireguard_peers.private.keys() | difference([inventory_hostname]) }}"
   when: >-
     (
       (
@@ -88,7 +88,7 @@
       {%- else -%}
         {{ omit }}
       {%- endif -%}
-  loop: "{{ wireguard_peers.private.keys() | difference([ inventory_hostname ]) }}"
+  loop: "{{ wireguard_peers.private.keys() | difference([inventory_hostname]) }}"
   when: >-
     (
       endpoints[item] is defined or
@@ -130,7 +130,7 @@
       {%- else -%}
         {{ omit }}
       {%- endif -%}
-  loop: "{{ wireguard_peers.private.keys() | difference([ inventory_hostname ]) }}"
+  loop: "{{ wireguard_peers.private.keys() | difference([inventory_hostname]) }}"
   when: >-
     (
       (
