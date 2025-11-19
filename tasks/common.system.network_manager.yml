@@ -2,48 +2,46 @@
 
 - name: "Configure Network Manager: Install Required Packages"
   ansible.builtin.package:
-    name: "{{ packages | selectattr('condition', 'true') | first | default({}) | attr('names') | default([]) }}"
+    name: >-
+      {%- if ansible_distribution | lower == 'fedora' -%}
+      {{- fedora -}}
+      {%- elif ansible_os_family | lower == 'redhat' -%}
+      {{- redhat -}}
+      {%- endif -%}
     state: "latest"
   vars:
-    packages:
-      - condition: "{{ ansible_distribution | lower == 'fedora' }}"
-        name:
-          - "NetworkManager"
-          - "NetworkManager-adsl"
-          - "NetworkManager-bluetooth"
-          - "NetworkManager-fortisslvpn"
-          - "NetworkManager-iodine"
-          - "NetworkManager-l2tp"
-          - "NetworkManager-libreswan"
-          - "NetworkManager-openconnect"
-          - "NetworkManager-openvpn"
-          - "NetworkManager-ovs"
-          - "NetworkManager-ppp"
-          - "NetworkManager-pptp"
-          - "NetworkManager-ssh"
-          - "NetworkManager-sstp"
-          - "NetworkManager-strongswan"
-          - "NetworkManager-vpnc"
-          - "NetworkManager-wifi"
-          - "NetworkManager-wwan"
-      - condition: "{{ ansible_os_family | lower == 'redhat' }}"
-        name:
-          - "NetworkManager"
-          - "NetworkManager-adsl"
-          - "NetworkManager-bluetooth"
-          - "NetworkManager-fortisslvpn"
-          - "NetworkManager-l2tp"
-          - "NetworkManager-libreswan"
-          - "NetworkManager-openconnect"
-          - "NetworkManager-openvpn"
-          - "NetworkManager-ovs"
-          - "NetworkManager-ppp"
-          - "NetworkManager-pptp"
-          - "NetworkManager-sstp"
-          - "NetworkManager-strongswan"
-          - "NetworkManager-vpnc"
-          - "NetworkManager-wifi"
-          - "NetworkManager-wwan"
+    fedora:
+      - "NetworkManager"
+      - "NetworkManager-adsl"
+      - "NetworkManager-bluetooth"
+      - "NetworkManager-fortisslvpn"
+      - "NetworkManager-iodine"
+      - "NetworkManager-l2tp"
+      - "NetworkManager-libreswan"
+      - "NetworkManager-openconnect"
+      - "NetworkManager-openvpn"
+      - "NetworkManager-ovs"
+      - "NetworkManager-ppp"
+      - "NetworkManager-pptp"
+      - "NetworkManager-ssh"
+      - "NetworkManager-sstp"
+      - "NetworkManager-strongswan"
+      - "NetworkManager-vpnc"
+      - "NetworkManager-wifi"
+      - "NetworkManager-wwan"
+    redhat:
+      - "NetworkManager"
+      - "NetworkManager-adsl"
+      - "NetworkManager-bluetooth"
+      - "NetworkManager-l2tp"
+      - "NetworkManager-libreswan"
+      - "NetworkManager-openconnect"
+      - "NetworkManager-openvpn"
+      - "NetworkManager-ovs"
+      - "NetworkManager-ppp"
+      - "NetworkManager-pptp"
+      - "NetworkManager-wifi"
+      - "NetworkManager-wwan"
 
 - name: "Configure Network Manager: Install Local Configuration"
   ansible.builtin.copy:
