@@ -9,8 +9,6 @@ desktop.software.yml name[play]
 desktop.system.yml name[play]
 oectvm.software.yml name[play]
 oectvm.system.yml name[play]
-oectvm.system.epel.yml no-changed-when
 server.service.yml name[play]
 server.software.yml name[play]
 server.system.yml name[play]
-server.system.epel.yml no-changed-when

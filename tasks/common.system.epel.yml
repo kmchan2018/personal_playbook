@@ -1,0 +1,13 @@
+
+
+- name: "Configure EPEL: Install EPEL Release Package"
+  ansible.builtin.dnf:
+    name: "epel-release"
+    state: "present"
+
+- name: "Configure EPEL: Enable CodeReady Linux Builder Repository"
+  ansible.builtin.command:
+    cmd: "/usr/bin/crb enable"
+  changed_when: "true"
+
+
