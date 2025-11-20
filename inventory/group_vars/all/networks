@@ -80,4 +80,16 @@ networks:
       oectvm: "10.84.1.1"
       server: "10.84.3.1"
 
+  ollama:
+    network: "10.83.0.0/16"
+    netmask: "255.255.0.0"
+    vxlanid: 45
+    subnets:
+      servers: "10.83.0.0/24"
+      oectvm: "10.83.1.0/24"
+      server: "10.83.3.0/24"
+    devices:
+      oectvm: "10.83.1.1"
+      server: "10.83.3.1"
+
 

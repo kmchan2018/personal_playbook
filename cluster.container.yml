@@ -8,6 +8,7 @@
 - import_playbook: "cluster.container.libretranslate.yml"
 - import_playbook: "cluster.container.mosquitto.yml"
 - import_playbook: "cluster.container.nextcloud.yml"
+- import_playbook: "cluster.container.ollama.yml"
 - import_playbook: "cluster.container.postgresql.yml"
 - import_playbook: "cluster.container.zigbee2mqtt.yml"
 
