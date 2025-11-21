@@ -1,0 +1,145 @@
+
+
+- name: "Include Dependent Playbook cluster.network.cluster.yml"
+  import_playbook: "cluster.network.cluster.yml"
+  tags: [ "dependencies" ]
+
+- name: "Include Dependent Playbook cluster.network.ollama.yml"
+  import_playbook: "cluster.network.ollama.yml"
+  tags: [ "dependencies" ]
+
+
+- name: "Setup Open WebUI Service"
+  hosts: &host "server"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    cluster_container_open_webui_hostname: &name "open-webui"
+    cluster_container_open_webui_address_subnet: *host
+    cluster_container_open_webui_address_offset: &offset 93
+
+    cluster_container_open_webui_image_name: "ghcr.io/open-webui/open-webui"
+    cluster_container_open_webui_image_tag: "main"
+
+  tasks:
+
+    - name: "Setup Open WebUI Service: Pull Docker Image"
+      containers.podman.podman_image:
+        name: "{{ cluster_container_open_webui_image_name }}:{{ cluster_container_open_webui_image_tag }}"
+
+    - name: "Setup Open WebUI Service: Create Service Group"
+      ansible.builtin.group:
+        name: "open_webui"
+        state: "present"
+        system: true
+      register: "cluster_container_open_webui_group"
+
+    - name: "Setup Open WebUI Service: Create Service User"
+      ansible.builtin.user:
+        name: "open_webui"
+        state: "present"
+        group: "open_webui"
+        password: "!"
+        system: true
+        home: "/"
+        shell: "/sbin/nologin"
+        comment: "Open WebUI Service"
+        create_home: false
+      register: "cluster_container_open_webui_user"
+
+    - name: "Setup Open WebUI Service: Create Data Directory"
+      ansible.builtin.file:
+        dest: "/srv/open_webui"
+        state: "directory"
+        owner: "open_webui"
+        group: "open_webui"
+        mode: "0755"
+
+    - name: "Setup Open WebUI Service: Create Container Quadlet"
+      containers.podman.podman_container:
+        name: "open-webui"
+        state: "quadlet"
+        image: "{{ cluster_container_open_webui_image_name }}:{{ cluster_container_open_webui_image_tag }}"
+        uidmap: [ "0:{{ cluster_container_open_webui_user.uid }}:1" ]
+        gidmap: [ "0:{{ cluster_container_open_webui_group.gid }}:1" ]
+        memory: "{{ 2 * 2**30 }}"
+        timezone: "{{ cluster_timezone }}"
+        capabilities: [ "CAP_NET_BIND_SERVICE" ]
+        volumes:
+          - "/srv/open_webui:/app/backend/data:rw,z"
+        network:
+          - "unrestricted.network"
+          - "cluster.network:ip={{ address }}"
+          - "ollama.network"
+        env:
+          TZ: "{{ cluster_timezone }}"
+          PORT: "80"
+          OLLAMA_BASE_URL: "http://{{ cluster_container_addresses.ollama }}:11434"
+          ENABLE_VERSION_UPDATE_CHECK: "False"
+        quadlet_options:
+          - |-
+            [Service]
+            Restart=always
+            RestartSec=5
+            RestartSteps=10
+            RestartMaxDelaySec=305
+          - |-
+            [Install]
+            WantedBy=multi-user.target
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_open_webui_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_open_webui_address_offset) }}"
+
+
+- name: "Setup Open WebUI Service"
+  hosts: "all"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    cluster_container_open_webui_hostname: *name
+    cluster_container_open_webui_address_subnet: *host
+    cluster_container_open_webui_address_offset: *offset
+
+  tasks:
+
+    - name: "Setup Open WebUI Service: Insert Opening Marker to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        value: "# BEGIN ANSIBLE MANAGED BLOCK (cluster)"
+
+    - name: "Setup Open WebUI Service: Insert Closing Marker to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        value: "# END ANSIBLE MANAGED BLOCK (cluster)"
+        insertafter: '^# BEGIN ANSIBLE MANAGED BLOCK \(cluster\)$'
+
+    - name: "Setup Open WebUI Service: Add Hostname to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        regexp: '\s{{ cluster_container_open_webui_hostname }}\.{{ cluster_domain | regex_escape }}$'
+        value: "{{ address }} {{ cluster_container_open_webui_hostname }}.{{ cluster_domain }}"
+        insertbefore: '^# END ANSIBLE MANAGED BLOCK \(cluster\)$'
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_open_webui_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_open_webui_address_offset) }}"
+
+    - name: "Setup Open WebUI Service: Add Hostname to CoreDNS Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/coredns/hosts"
+        state: "present"
+        regexp: '\s{{ cluster_container_open_webui_hostname }}\.{{ cluster_domain | regex_escape }}$'
+        value: "{{ address }} {{ cluster_container_open_webui_hostname }}.{{ cluster_domain }}"
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_open_webui_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_open_webui_address_offset) }}"
+      register: "result"
+      failed_when: "result.rc is defined and result.rc != 0 and result.rc != 257"
+
+
