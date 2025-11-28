@@ -1,0 +1,249 @@
+
+
+- name: "Include Dependent Playbook cluster.network.cluster.yml"
+  import_playbook: "cluster.network.cluster.yml"
+  tags: [ "dependencies" ]
+
+
+- name: "Include Dependent Playbook cluster.container.postgresql.yml"
+  import_playbook: "cluster.container.postgresql.yml"
+  tags: [ "dependencies" ]
+
+
+- name: "Setup Gitea Service"
+  hosts: &host "server"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    cluster_container_gitea_hostname: &name "gitea"
+    cluster_container_gitea_address_subnet: *host
+    cluster_container_gitea_address_offset: &offset 30
+
+    cluster_container_gitea_image_name: "docker.io/gitea/gitea"
+    cluster_container_gitea_image_tag: "latest-rootless"
+
+  tasks:
+
+    - name: "Setup Gitea Service: Load Common Secrets"
+      ansible.builtin.include_vars:
+        file: "secrets/cluster.vault"
+
+    - name: "Setup Gitea Service: Load Service Secrets"
+      ansible.builtin.include_vars:
+        file: "secrets/cluster.container.gitea.vault"
+
+    - name: "Setup Gitea Service: Find Existing Data Directory"
+      ansible.builtin.stat:
+        path: "/srv/gitea"
+      register: "cluster_container_gitea_status"
+
+    - name: "Setup Gitea Service: Pull Docker Image"
+      containers.podman.podman_image:
+        name: "{{ cluster_container_gitea_image_name }}:{{ cluster_container_gitea_image_tag }}"
+
+    - name: "Setup Gitea Service: Create Service Group"
+      ansible.builtin.group:
+        name: "gitea"
+        state: "present"
+        system: true
+        gid: >-
+          {%- if cluster_container_gitea_status.stat.exists is false -%}
+            {{- omit -}}
+          {%- elif cluster_container_gitea_status.stat.gr_name is defined -%}
+            {{- omit -}}
+          {%- else -%}
+            {{- cluster_container_gitea_status.stat.gid -}}
+          {%- endif -%}
+      register: "cluster_container_gitea_group"
+
+    - name: "Setup Gitea Service: Create Service Account"
+      ansible.builtin.user:
+        name: "gitea"
+        state: "present"
+        group: "gitea"
+        password: "!"
+        system: true
+        home: "/"
+        shell: "/sbin/nologin"
+        comment: "Gitea Service"
+        create_home: false
+        uid: >-
+          {%- if cluster_container_gitea_status.stat.exists is false -%}
+            {{- omit -}}
+          {%- elif cluster_container_gitea_status.stat.pw_name is defined -%}
+            {{- omit -}}
+          {%- else -%}
+            {{- cluster_container_gitea_status.stat.uid -}}
+          {%- endif -%}
+      register: "cluster_container_gitea_user"
+
+    - name: "Setup Gitea Service: Check Data Directory Ownership Issue"
+      ansible.builtin.fail:
+        msg: >-
+          Data directory /srv/gitea exists but has broken ownership.
+          It should be owned by gitea:gitea (
+          {{ cluster_container_gitea_user.uid }}:
+          {{ cluster_container_gitea_group.gid }}
+          ). However, it is currently owned by
+          {{ cluster_container_gitea_status.stat.pw_name }}:
+          {{ cluster_container_gitea_status.stat.gr_name }} (
+          {{ cluster_container_gitea_status.stat.uid }}:
+          {{ cluster_container_gitea_status.stat.gid }}
+          ). Review and correct the ownership ownership of the data
+          directory and its contents accordingly.
+      when: >-
+        cluster_container_gitea_status.stat.exists is true and
+        ((
+          cluster_container_gitea_status.stat.pw_name is defined and
+          cluster_container_gitea_status.stat.pw_name != 'gitea'
+          ) or (
+          cluster_container_gitea_status.stat.gr_name is defined and
+          cluster_container_gitea_status.stat.gr_name != 'gitea'
+        ))
+
+    - name: "Setup Gitea Service: Create Configuration Directory"
+      ansible.builtin.file:
+        dest: "{{ item }}"
+        state: "directory"
+        owner: "gitea"
+        group: "gitea"
+        mode: "0755"
+      loop:
+        - "/etc/gitea"
+        - "/etc/gitea/secrets"
+
+    - name: "Setup Gitea Service: Create Data Directory"
+      ansible.builtin.file:
+        dest: "/srv/gitea"
+        state: "directory"
+        owner: "gitea"
+        group: "gitea"
+        mode: "0755"
+
+    - name: "Setup Gitea Service: Create Database Password File"
+      ansible.builtin.copy:
+        dest: "/etc/gitea/secrets/postgres_password"
+        owner: "nextcloud"
+        group: "nextcloud"
+        mode: "0600"
+        content: "{{ cluster_container_gitea_database_password }}"
+
+    - name: "Setup Gitea Service: Create Container Quadlet"
+      containers.podman.podman_container:
+        name: "gitea"
+        state: "quadlet"
+        image: "{{ cluster_container_gitea_image_name }}:{{ cluster_container_gitea_image_tag }}"
+        user: "1000:1000"
+        uidmap: [ "0:65534:1", "1000:{{ cluster_container_gitea_user.uid }}:1" ]
+        gidmap: [ "0:65534:1", "1000:{{ cluster_container_gitea_group.gid }}:1" ]
+        memory: "{{ 2 * 2**30 }}"
+        timezone: "{{ cluster_timezone }}"
+        capabilities: [ "CAP_NET_BIND_SERVICE" ]
+        volumes:
+          - "/etc/gitea:/etc/gitea:rw,nodev,noexec,nosuid,z"
+          - "/srv/gitea:/var/lib/gitea:rw,nodev,nosuid,z"
+        network:
+          - "unrestricted.network"
+          - "cluster.network:ip={{ address }}"
+          - "postgresql.network"
+        env:
+          TZ: "{{ cluster_timezone }}"
+          GITEA__server__HTTP_PORT: 80
+          GITEA__server__SSH_PORT: 22
+          GITEA__server__SSH_LISTEN_PORT: 22
+          GITEA__service__DISABLE_REGISTRATION: true
+          GITEA__database__DB_TYPE: "postgres"
+          GITEA__database__HOST: "{{ cluster_container_addresses.postgresql }}:5432"
+          GITEA__database__NAME: "gitea"
+          GITEA__database__USER: "gitea"
+          GITEA__database__PASSWD__FILE: "/etc/gitea/secrets/postgres_password"
+          GITEA__database__SSL_MODE: "disable"
+          GITEA__openid__ENABLE_OPENID_SIGNIN: "false"
+          GITEA__openid__ENABLE_OPENID_SIGNUP: "false"
+          GITEA__federation__ENABLED: "false"
+          GITEA__storage__STORAGE_TYPE: "local"
+        quadlet_options:
+          - |-
+            [Service]
+            Restart=always
+            RestartSec=5
+            RestartSteps=10
+            RestartMaxDelaySec=305
+          - |-
+            [Install]
+            WantedBy=multi-user.target
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_gitea_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_gitea_address_offset) }}"
+
+    - name: "Setup Gitea Service: Create PostgreSQL User"
+      community.postgresql.postgresql_user:
+        name: "gitea"
+        state: "present"
+        password: "{{ cluster_container_gitea_database_password }}"
+        login_host: "localhost"
+        login_port: 5432
+        login_user: "postgres"
+
+    - name: "Setup Gitea Service: Create PostgreSQL Database"
+      community.postgresql.postgresql_db:
+        name: "gitea"
+        state: "present"
+        owner: "gitea"
+        login_host: "localhost"
+        login_port: 5432
+        login_user: "postgres"
+
+
+- name: "Setup Gitea Service"
+  hosts: "all"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    cluster_container_gitea_hostname: *name
+    cluster_container_gitea_address_subnet: *host
+    cluster_container_gitea_address_offset: *offset
+
+  tasks:
+
+    - name: "Setup Gitea Service: Insert Opening Marker to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        value: "# BEGIN ANSIBLE MANAGED BLOCK (cluster)"
+
+    - name: "Setup Gitea Service: Insert Closing Marker to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        value: "# END ANSIBLE MANAGED BLOCK (cluster)"
+        insertafter: '^# BEGIN ANSIBLE MANAGED BLOCK \(cluster\)$'
+
+    - name: "Setup Gitea Service: Add Hostname to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        regexp: '\s{{ cluster_container_gitea_hostname }}\.{{ cluster_domain | regex_escape }}$'
+        value: "{{ address }} {{ cluster_container_gitea_hostname }}.{{ cluster_domain }}"
+        insertbefore: '^# END ANSIBLE MANAGED BLOCK \(cluster\)$'
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_gitea_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_gitea_address_offset) }}"
+
+    - name: "Setup Gitea Service: Add Hostname to CoreDNS Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/coredns/hosts"
+        state: "present"
+        regexp: '\s{{ cluster_container_gitea_hostname }}\.{{ cluster_domain | regex_escape }}$'
+        value: "{{ address }} {{ cluster_container_gitea_hostname }}.{{ cluster_domain }}"
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_gitea_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_gitea_address_offset) }}"
+      register: "result"
+      failed_when: "result.rc is defined and result.rc != 0 and result.rc != 257"
+
+
