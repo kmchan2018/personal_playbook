@@ -6,6 +6,7 @@
 - import_playbook: "cluster.container.gitea.yml"
 - import_playbook: "cluster.container.home_assistant.yml"
 - import_playbook: "cluster.container.it_tools.yml"
+- import_playbook: "cluster.container.jellyfin.yml"
 - import_playbook: "cluster.container.libretranslate.yml"
 - import_playbook: "cluster.container.mosquitto.yml"
 - import_playbook: "cluster.container.nextcloud.yml"
