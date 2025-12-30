@@ -66,9 +66,9 @@
         mode: "0644"
         content: |
           {{ cluster_domain }}:53 {
-            hosts /hosts {
+            hosts /etc/coredns/hosts {
               ttl 300
-              reload 5m
+              reload 30s
               no_reverse
             }
           }
@@ -89,6 +89,7 @@
         name: "coredns"
         state: "quadlet"
         image: "{{ cluster_container_coredns_image_name }}:{{ cluster_container_coredns_image_tag }}"
+        command: "-conf /etc/coredns/Corefile"
         user: "1883:1883"
         uidmap: [ "0:65534:1", "1883:{{ cluster_container_coredns_user.uid }}:1" ]
         gidmap: [ "0:65534:1", "1883:{{ cluster_container_coredns_group.gid }}:1" ]
@@ -96,8 +97,7 @@
         timezone: "{{ cluster_timezone }}"
         capabilities: [ "CAP_NET_BIND_SERVICE" ]
         volumes:
-          - "/etc/coredns/Corefile:/Corefile:ro,nodev,noexec,nosuid,z"
-          - "/etc/coredns/hosts:/hosts:ro,nodev,noexec,nosuid,z"
+          - "/etc/coredns:/etc/coredns:ro,nodev,noexec,nosuid,z"
         network:
           - "unrestricted.network"
           - "cluster.network:ip={{ address }}"
