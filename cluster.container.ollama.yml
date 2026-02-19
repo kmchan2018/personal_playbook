@@ -76,6 +76,7 @@
         env:
           HOME: "/"
           TZ: "{{ cluster_timezone }}"
+          OLLAMA_ORIGINS: "*"
         quadlet_options:
           - |-
             [Service]
