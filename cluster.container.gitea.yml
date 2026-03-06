@@ -5,6 +5,11 @@
   tags: [ "dependencies" ]
 
 
+- name: "Include Dependent Playbook cluster.container.glauth.yml"
+  import_playbook: "cluster.container.glauth.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Include Dependent Playbook cluster.container.postgresql.yml"
   import_playbook: "cluster.container.postgresql.yml"
   tags: [ "dependencies" ]
@@ -147,6 +152,7 @@
         network:
           - "unrestricted.network"
           - "cluster.network:ip={{ address }}"
+          - "glauth.network"
           - "postgresql.network"
         env:
           TZ: "{{ cluster_timezone }}"
