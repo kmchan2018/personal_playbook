@@ -4,6 +4,7 @@
 - import_playbook: "cluster.container.coredns.yml"
 - import_playbook: "cluster.container.ddns_updater.yml"
 - import_playbook: "cluster.container.gitea.yml"
+- import_playbook: "cluster.container.glauth.yml"
 - import_playbook: "cluster.container.home_assistant.yml"
 - import_playbook: "cluster.container.it_tools.yml"
 - import_playbook: "cluster.container.jellyfin.yml"
