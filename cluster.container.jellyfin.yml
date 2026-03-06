@@ -5,6 +5,11 @@
   tags: [ "dependencies" ]
 
 
+- name: "Include Dependent Playbook cluster.container.glauth.yml"
+  import_playbook: "cluster.container.glauth.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Setup Jellyfin Service"
   hosts: &host "server"
   become: true
@@ -168,6 +173,7 @@
         network:
           - "unrestricted.network"
           - "cluster.network:ip={{ address }}"
+          - "glauth.network"
         env:
           TZ: "{{ cluster_timezone }}"
         quadlet_options:
