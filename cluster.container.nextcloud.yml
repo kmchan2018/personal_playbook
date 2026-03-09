@@ -5,6 +5,11 @@
   tags: [ "dependencies" ]
 
 
+- name: "Include Dependent Playbook cluster.container.glauth.yml"
+  import_playbook: "cluster.container.glauth.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Include Dependent Playbook cluster.container.postgresql.yml"
   import_playbook: "cluster.container.postgresql.yml"
   tags: [ "dependencies" ]
@@ -262,6 +267,7 @@
           - "cluster.network:ip={{ address }}"
           - "postgresql.network"
           - "nextcloud.network"
+          - "glauth.network"
         env:
           TZ: "{{ cluster_timezone }}"
           NEXTCLOUD_DATA_DIR: "/var/www/data"
