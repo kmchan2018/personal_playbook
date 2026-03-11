@@ -94,15 +94,38 @@
               action = "search"
               object = "*"
 
+          {% for user in cluster_users %}
           [[users]]
-            name = "{{ cluster_user_username }}"
-            uidnumber = 61002
+            name = "{{ user.name }}"
+            uidnumber = {{ 61002 + loop.index0 }}
             primarygroup = 60002
-            passsha256 = "{{ cluster_user_password | ansible.builtin.hash('sha256') }}"
-            mail = "{{ cluster_user_email }}"
+            passsha256 = "{{ user.password | ansible.builtin.hash('sha256') }}"
+          {% if user.extraPasswords is defined %}
+            passappsha256 = [{{ ' ' }}
+          {%- for id, password in user.extraPasswords | dictsort -%}
+            "{{ password | ansible.builtin.hash('sha256') }}"{{ '' if loop.last else ', ' }}
+          {%- endfor -%}
+            {{ ' ' }}]
+          {% endif %}
+          {% if user.sshPublicKeys is defined %}
+            sshkeys = [{{ ' ' }}
+          {%- for id, pubkey in user.sshPublicKeys | dictsort -%}
+            "{{ pubkey }}"{{ '' if loop.last else ', ' }}
+          {%- endfor -%}
+            {{ ' ' }}]
+          {% endif %}
+            mail = "{{ user.email }}"
+          {% if user.firstName is defined %}
+            givenname = "{{ user.firstName }}"
+          {% endif %}
+          {% if user.lastName is defined %}
+            sn = "{{ user.lastName }}"
+          {% endif %}
             [[users.customattributes]]
-              displayname = [ "{{ cluster_user_display }}" ]
+              displayname = [ "{{ user.displayName }}" ]
               preferredlanguage = [ "{{ cluster_language }}" ]
+
+          {% endfor %}
 
     - name: "Setup GLAuth Service: Create Podman Secrets"
       containers.podman.podman_secret:

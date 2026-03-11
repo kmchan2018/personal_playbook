@@ -50,17 +50,36 @@
         mode: "0750"
         content: |
           #!/bin/bash
-          if [[ "x$username" == "x{{ cluster_admin_username }}" && "x$password" == "x{{ cluster_admin_password }}" ]]; then
-            echo "name = {{ cluster_admin_display }}"
-            echo "group = system-admin"
-            exit 0
-          elif [[ "x$username" == "x{{ cluster_user_username }}" && "x$password" == "x{{ cluster_user_password }}" ]]; then
-            echo "name = {{ cluster_user_display }}"
-            echo "group = system-users"
-            exit 0
-          else
-            exit 1
+
+          hash=$(echo -n "$password" | sha256sum | cut -d ' ' -f 1)
+
+          if [[ "x$username" == "x{{ cluster_admin_username }}" ]]; then
+            if [[ "x$hash" == "x{{ cluster_admin_password | ansible.builtin.hash('sha256') }}" ]]; then
+              echo "name = {{ cluster_admin_display }}"
+              echo "group = system-admin"
+              exit 0
+            fi
           fi
+          {% for user in cluster_users %}
+
+          if [[ "x$username" == "x{{ user.name }}" ]]; then
+            if [[ "x$hash" == "x{{ user.password | ansible.builtin.hash('sha256') }}" ]]; then
+              echo "name = {{ user.displayName }}"
+              echo "group = system-users"
+              exit 0
+          {% if user.extraPasswords is defined %}
+          {% for key, password in user.extraPasswords | dictsort -%}
+            elif [[ "x$hash" == "x{{ password | ansible.builtin.hash('sha256') }}" ]]; then
+              echo "name = {{ user.displayName }}"
+              echo "group = system-users"
+              exit 0
+          {% endfor %}
+          {% endif %}
+            fi
+          fi
+          {% endfor %}
+
+          exit 1
 
     - name: "Setup Home Assistant Service: Create Network Quadlet"
       containers.podman.podman_network:

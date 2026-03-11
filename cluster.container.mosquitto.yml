@@ -94,8 +94,10 @@
         content: |
           user {{ cluster_admin_username }}
           topic readwrite #
-          user {{ cluster_user_username }}
+          {% for user in cluster_users %}
+          user {{ user.name }}
           topic readwrite #
+          {% endfor %}
           {% for account in cluster_container_mosquitto_accounts | default({}) | ansible.builtin.dict2items %}
           user {{ account.key }}
           {% for permission in account.value.permissions | default([]) %}
@@ -116,8 +118,10 @@
           chmod 600 /mosquitto/config/users.incoming
           /usr/bin/mosquitto_passwd -b -c /mosquitto/config/users.incoming {{
             cluster_admin_username }} '{{ cluster_admin_password }}'
+          {% for user in cluster_users %}
           /usr/bin/mosquitto_passwd -b /mosquitto/config/users.incoming {{
-            cluster_user_username }} '{{ cluster_user_password }}'
+            user.name }} '{{ user.password }}'
+          {% endfor %}
           {% for account in cluster_container_mosquitto_accounts | default({}) | ansible.builtin.dict2items %}
           /usr/bin/mosquitto_passwd -b /mosquitto/config/users.incoming {{
             account.key }} '{{ account.value.password }}'
