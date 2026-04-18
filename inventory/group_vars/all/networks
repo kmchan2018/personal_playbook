@@ -37,7 +37,6 @@ networks:
     netmask: "255.255.0.0"
     vxlanid: 41
     subnets:
-      proxies: "10.87.1.0/29"
       oectvm: "10.87.1.0/24"
       server: "10.87.3.0/24"
     devices:

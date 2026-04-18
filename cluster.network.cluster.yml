@@ -37,7 +37,6 @@
               {%- set network = networks.cluster.network -%}
               {%- set prefix = networks.cluster.network | ansible.utils.ipaddr('prefix') -%}
               {%- set address = networks.cluster.devices[inventory_hostname] -%}
-              {%- set proxies = networks.cluster.subnets.proxies -%}
               [Service]
               ExecStartPre=ip link add {{ basename }} type bridge
               ExecStartPre=ip link add {{ basename }}X type bridge stp_state 1
@@ -68,6 +67,7 @@
               ExecStartPost=ip addr add {{ address }}/{{ prefix }} dev {{ basename }}
               ExecStartPost=nft add table bridge podman-{{ basename }}
               ExecStartPost=nft add chain bridge podman-{{ basename }} main '{ type filter hook forward priority filter; }'
+              ExecStartPost=nft add set bridge podman-{{ basename }} whitelist '{ type ipv4_addr; }'
               ExecStartPost=nft add rule bridge podman-{{ basename }} main meta ibrname ne {{ basename }} accept
               ExecStartPost=nft add rule bridge podman-{{ basename }} main meta protocol ne ip accept
               ExecStartPost=nft add rule bridge podman-{{ basename }} main icmp type echo-reply accept
@@ -75,7 +75,7 @@
               ExecStartPost=nft add rule bridge podman-{{ basename }} main icmp type destination-unreachable accept
               ExecStartPost=nft add rule bridge podman-{{ basename }} main ct state related,established accept
               ExecStartPost=nft add rule bridge podman-{{ basename }} main ct state new ip saddr ne {{ network }} accept
-              ExecStartPost=nft add rule bridge podman-{{ basename }} main ct state new ip saddr {{ proxies }} accept
+              ExecStartPost=nft add rule bridge podman-{{ basename }} main ct state new ip saddr @whitelist accept
               ExecStartPost=nft add rule bridge podman-{{ basename }} main drop
               ExecStopPost=nft delete table bridge podman-{{ basename }}
               ExecStopPost=ip addr del {{ address }}/{{ prefix }} dev {{ basename }}
