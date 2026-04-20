@@ -10,6 +10,7 @@
 - import_playbook: "cluster.container.jellyfin.yml"
 - import_playbook: "cluster.container.libretranslate.yml"
 - import_playbook: "cluster.container.mosquitto.yml"
+- import_playbook: "cluster.container.n8n.yml"
 - import_playbook: "cluster.container.nextcloud.yml"
 - import_playbook: "cluster.container.ollama.yml"
 - import_playbook: "cluster.container.open_webui.yml"

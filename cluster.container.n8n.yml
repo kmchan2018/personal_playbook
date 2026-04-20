@@ -1,0 +1,379 @@
+
+
+- name: "Include Dependent Playbook cluster.network.cluster.yml"
+  import_playbook: "cluster.network.cluster.yml"
+  tags: [ "dependencies" ]
+
+
+- name: "Include Dependent Playbook cluster.container.mosquitto.yml"
+  import_playbook: "cluster.container.mosquitto.yml"
+  tags: [ "dependencies" ]
+
+
+- name: "Include Dependent Playbook cluster.container.ollama.yml"
+  import_playbook: "cluster.container.ollama.yml"
+  tags: [ "dependencies" ]
+
+
+- name: "Include Dependent Playbook cluster.container.postgresql.yml"
+  import_playbook: "cluster.container.postgresql.yml"
+  tags: [ "dependencies" ]
+
+
+- name: "Setup n8n Service"
+  hosts: &host "server"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    cluster_container_n8n_hostname: &name "n8n"
+    cluster_container_n8n_address_subnet: *host
+    cluster_container_n8n_address_offset: &offset 43
+
+    cluster_container_n8n_image_name: "docker.io/n8nio/n8n"
+    cluster_container_n8n_image_tag: "stable"
+
+    cluster_container_n8n_runner_image_name: "docker.io/n8nio/runners"
+    cluster_container_n8n_runner_image_tag: "stable"
+
+    cluster_container_n8n_redis_image_name: "docker.io/library/redis"
+    cluster_container_n8n_redis_image_tag: "latest"
+
+  tasks:
+
+    - name: "Setup n8n Service: Load Common Secrets"
+      ansible.builtin.include_vars:
+        file: "secrets/cluster.vault"
+
+    - name: "Setup n8n Service: Load Service Secrets"
+      ansible.builtin.include_vars:
+        file: "secrets/cluster.container.n8n.vault"
+
+    - name: "Setup n8n Service: Find Existing Data Directory"
+      ansible.builtin.stat:
+        path: "/srv/n8n"
+      register: "cluster_container_n8n_status"
+
+    - name: "Setup n8n Service: Pull Docker Image"
+      containers.podman.podman_image:
+        name: "{{ cluster_container_n8n_image_name }}:{{ cluster_container_n8n_image_tag }}"
+
+    - name: "Setup n8n Service: Pull Runner Docker Image"
+      containers.podman.podman_image:
+        name: "{{ cluster_container_n8n_runner_image_name }}:{{ cluster_container_n8n_runner_image_tag }}"
+
+    - name: "Setup n8n Service: Pull Redis Docker Image"
+      containers.podman.podman_image:
+        name: "{{ cluster_container_n8n_redis_image_name }}:{{ cluster_container_n8n_redis_image_tag }}"
+
+    - name: "Setup n8n Service: Create Service Group"
+      ansible.builtin.group:
+        name: "n8n"
+        state: "present"
+        system: true
+        gid: >-
+          {%- if cluster_container_n8n_status.stat.exists is false -%}
+            {{- omit -}}
+          {%- elif cluster_container_n8n_status.stat.gr_name is defined -%}
+            {{- omit -}}
+          {%- else -%}
+            {{- cluster_container_n8n_status.stat.gid -}}
+          {%- endif -%}
+      register: "cluster_container_n8n_group"
+
+    - name: "Setup n8n Service: Create Service Account"
+      ansible.builtin.user:
+        name: "n8n"
+        state: "present"
+        group: "n8n"
+        password: "!"
+        system: true
+        home: "/"
+        shell: "/sbin/nologin"
+        comment: "n8n Service"
+        create_home: false
+        uid: >-
+          {%- if cluster_container_n8n_status.stat.exists is false -%}
+            {{- omit -}}
+          {%- elif cluster_container_n8n_status.stat.pw_name is defined -%}
+            {{- omit -}}
+          {%- else -%}
+            {{- cluster_container_n8n_status.stat.uid -}}
+          {%- endif -%}
+      register: "cluster_container_n8n_user"
+
+    - name: "Setup n8n Service: Check Data Directory Ownership Issue"
+      ansible.builtin.fail:
+        msg: >-
+          Data directory /srv/n8n exists but has broken ownership.
+          It should be owned by n8n:n8n (
+          {{ cluster_container_n8n_user.uid }}:
+          {{ cluster_container_n8n_group.gid }}
+          ). However, it is currently owned by
+          {{ cluster_container_n8n_status.stat.pw_name }}:
+          {{ cluster_container_n8n_status.stat.gr_name }} (
+          {{ cluster_container_n8n_status.stat.uid }}:
+          {{ cluster_container_n8n_status.stat.gid }}
+          ). Review and correct the ownership ownership of the data
+          directory and its contents accordingly.
+      when: >-
+        cluster_container_n8n_status.stat.exists is true and
+        ((
+          cluster_container_n8n_status.stat.pw_name is defined and
+          cluster_container_n8n_status.stat.pw_name != 'n8n'
+          ) or (
+          cluster_container_n8n_status.stat.gr_name is defined and
+          cluster_container_n8n_status.stat.gr_name != 'n8n'
+        ))
+
+    - name: "Setup n8n Service: Create Data Directory"
+      ansible.builtin.file:
+        dest: "{{ item }}"
+        state: "directory"
+        owner: "n8n"
+        group: "n8n"
+        mode: "0755"
+      loop:
+        - "/srv/n8n"
+        - "/var/lib/n8n"
+
+    - name: "Setup n8n Service: Create Private Data Directory"
+      ansible.builtin.file:
+        dest: "{{ item }}"
+        state: "directory"
+        owner: "n8n"
+        group: "n8n"
+        mode: "0750"
+      loop:
+        - "/srv/n8n/data"
+        - "/var/lib/n8n/redis"
+
+    - name: "Setup n8n Service: Create Podman Secrets"
+      containers.podman.podman_secret:
+        name: "{{ item.name }}"
+        state: "present"
+        data: "{{ lookup('ansible.builtin.vars', item.variable) }}"
+      loop:
+        - name: "n8n-database-password"
+          variable: "cluster_container_n8n_database_password"
+        - name: "n8n-runner-auth-token"
+          variable: "cluster_container_n8n_runner_auth_token"
+
+    - name: "Setup n8n Service: Create Network Quadlet"
+      containers.podman.podman_network:
+        name: "n8n"
+        state: "quadlet"
+        driver: "bridge"
+        internal: true
+        opt:
+          isolate: true
+          no_default_route: "1"
+        quadlet_options:
+          - |-
+            [Install]
+            WantedBy=multi-user.target
+
+    - name: "Setup n8n Service: Create Redis Container Quadlet"
+      containers.podman.podman_container:
+        name: "n8n-redis"
+        state: "quadlet"
+        image: "{{ cluster_container_n8n_redis_image_name }}:{{ cluster_container_n8n_redis_image_tag }}"
+        user: "{{ cluster_container_n8n_user.uid }}:{{ cluster_container_n8n_group.gid }}"
+        uidmap: [ "0:65534:1", "{{ cluster_container_n8n_user.uid }}:{{ cluster_container_n8n_user.uid }}:1" ]
+        gidmap: [ "0:65534:1", "{{ cluster_container_n8n_group.gid }}:{{ cluster_container_n8n_group.gid }}:1" ]
+        memory: "{{ 1 * 2**30 }}"
+        timezone: "{{ cluster_timezone }}"
+        volumes: [ "/var/lib/n8n/redis:/data:rw,nodev,noexec,nosuid,z" ]
+        network: [ "n8n.network" ]
+        env:
+          TZ: "{{ cluster_timezone }}"
+        quadlet_options:
+          - |-
+            [Service]
+            Restart=always
+            RestartSec=5
+            RestartSteps=10
+            RestartMaxDelaySec=305
+          - |-
+            [Install]
+            WantedBy=multi-user.target
+
+    - name: "Setup n8n Service: Create Runner Container Quadlet"
+      containers.podman.podman_container:
+        name: "n8n-runner"
+        state: "quadlet"
+        image: "{{ cluster_container_n8n_runner_image_name }}:{{ cluster_container_n8n_runner_image_tag }}"
+        user: "1000:1000"
+        uidmap: [ "0:65534:1", "1000:{{ cluster_container_n8n_user.uid }}:1" ]
+        gidmap: [ "0:65534:1", "1000:{{ cluster_container_n8n_group.gid }}:1" ]
+        memory: "{{ 4 * 2**30 }}"
+        timezone: "{{ cluster_timezone }}"
+        secrets:
+          - "n8n-runner-auth-token,type=env,target=N8N_RUNNERS_AUTH_TOKEN"
+        network:
+          - "unrestricted.network"
+          - "n8n.network"
+        env:
+          TZ: "{{ cluster_timezone }}"
+          GENERIC_TIMEZONE: "{{ cluster_timezone }}"
+          N8N_RUNNERS_TASK_BROKER_URI: "http://n8n:5679"
+          N8N_RUNNERS_LAUNCHER_LOG_LEVEL: "warn"
+        quadlet_options:
+          - |-
+            [Unit]
+            Requires=n8n.service
+            After=n8n.service
+          - |-
+            [Service]
+            Restart=always
+            RestartSec=5
+            RestartSteps=10
+            RestartMaxDelaySec=305
+          - |-
+            [Install]
+            WantedBy=multi-user.target
+
+    - name: "Setup n8n Service: Create Container Quadlet"
+      containers.podman.podman_container:
+        name: "n8n"
+        state: "quadlet"
+        image: "{{ cluster_container_n8n_image_name }}:{{ cluster_container_n8n_image_tag }}"
+        user: "1000:1000"
+        uidmap: [ "0:65534:1", "1000:{{ cluster_container_n8n_user.uid }}:1" ]
+        gidmap: [ "0:65534:1", "1000:{{ cluster_container_n8n_group.gid }}:1" ]
+        memory: "{{ 4 * 2**30 }}"
+        timezone: "{{ cluster_timezone }}"
+        capabilities: [ "CAP_NET_BIND_SERVICE" ]
+        volumes:
+          - "/srv/n8n/data:/home/node/.n8n:rw,nodev,nosuid,z"
+        secrets:
+          - "n8n-database-password,type=mount"
+          - "n8n-runner-auth-token,type=mount"
+        network:
+          - "unrestricted.network"
+          - "cluster.network:ip={{ address }}"
+          - "mosquitto.network"
+          - "n8n.network"
+          - "ollama.network"
+          - "postgresql.network"
+        etc_hosts:
+          "mosquitto.cluster.internal": "{{ cluster_container_addresses.mosquitto }}"
+          "ollama.cluster.internal": "{{ cluster_container_addresses.ollama }}"
+          "postgresql.cluster.internal": "{{ cluster_container_addresses.postgresql }}"
+        env:
+          TZ: "{{ cluster_timezone }}"
+          GENERIC_TIMEZONE: "{{ cluster_timezone }}"
+          DB_TYPE: "postgresdb"
+          DB_POSTGRESDB_DATABASE: "n8n"
+          DB_POSTGRESDB_HOST: "{{ cluster_container_addresses.postgresql }}"
+          DB_POSTGRESDB_PORT: 5432
+          DB_POSTGRESDB_USER: "n8n"
+          DB_POSTGRESDB_SCHEMA: "public"
+          DB_POSTGRESDB_PASSWORD_FILE: "/run/secrets/n8n-database-password"
+          N8N_HOST: "{{ cluster_container_n8n_hostname }}.{{ cluster_domain }}"
+          N8N_PORT: 80
+          N8N_PROTOCOL: "http"
+          N8N_DIAGNOSTICS_ENABLED: "false"
+          N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+          N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+          N8N_BLOCK_FILE_ACCESS_TO_N8N_FILES: "true"
+          N8N_SECURE_COOKIE: "false"
+          N8N_RUNNERS_MODE: "external"
+          N8N_RUNNERS_BROKER_LISTEN_ADDRESS: "0.0.0.0"
+          N8N_RUNNERS_BROKER_PORT: "5679"
+          N8N_RUNNERS_AUTH_TOKEN_FILE: "/run/secrets/n8n-runner-auth-token"
+          N8N_NATIVE_PYTHON_RUNNER: "true"
+          N8N_ONBOARDING_FLOW_DISABLED: "true"
+          N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+          N8N_HIRING_BANNER_ENABLED: "false"
+          N8N_HIDE_USAGE_PAGE: "true"
+        quadlet_options:
+          - |-
+            [Unit]
+            Requires=n8n-redis.service
+            After=n8n-redis.service
+          - |-
+            [Service]
+            ExecStartPost=nft add element bridge podman-cluster whitelist { {{ address }} }
+            ExecStopPost=nft delete element bridge podman-cluster whitelist { {{ address }} }
+            Restart=always
+            RestartSec=5
+            RestartSteps=10
+            RestartMaxDelaySec=305
+          - |-
+            [Install]
+            WantedBy=multi-user.target
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_n8n_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_n8n_address_offset) }}"
+
+    - name: "Setup n8n Service: Create PostgreSQL User"
+      community.postgresql.postgresql_user:
+        name: "n8n"
+        state: "present"
+        password: "{{ cluster_container_n8n_database_password }}"
+        login_host: "localhost"
+        login_port: 5432
+        login_user: "postgres"
+
+    - name: "Setup n8n Service: Create PostgreSQL Database"
+      community.postgresql.postgresql_db:
+        name: "n8n"
+        state: "present"
+        owner: "n8n"
+        login_host: "localhost"
+        login_port: 5432
+        login_user: "postgres"
+
+
+- name: "Setup n8n Service"
+  hosts: "all"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    cluster_container_n8n_hostname: *name
+    cluster_container_n8n_address_subnet: *host
+    cluster_container_n8n_address_offset: *offset
+
+  tasks:
+
+    - name: "Setup n8n Service: Insert Opening Marker to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        value: "# BEGIN ANSIBLE MANAGED BLOCK (cluster)"
+
+    - name: "Setup n8n Service: Insert Closing Marker to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        value: "# END ANSIBLE MANAGED BLOCK (cluster)"
+        insertafter: '^# BEGIN ANSIBLE MANAGED BLOCK \(cluster\)$'
+
+    - name: "Setup n8n Service: Add Hostname to System Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/hosts"
+        state: "present"
+        regexp: '\s{{ cluster_container_n8n_hostname }}\.{{ cluster_domain | regex_escape }}$'
+        value: "{{ address }} {{ cluster_container_n8n_hostname }}.{{ cluster_domain }}"
+        insertbefore: '^# END ANSIBLE MANAGED BLOCK \(cluster\)$'
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_n8n_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_n8n_address_offset) }}"
+
+    - name: "Setup n8n Service: Add Hostname to CoreDNS Host File"
+      ansible.builtin.lineinfile:
+        dest: "/etc/coredns/hosts"
+        state: "present"
+        regexp: '\s{{ cluster_container_n8n_hostname }}\.{{ cluster_domain | regex_escape }}$'
+        value: "{{ address }} {{ cluster_container_n8n_hostname }}.{{ cluster_domain }}"
+      vars:
+        subnet: "{{ networks.cluster.subnets[cluster_container_n8n_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_n8n_address_offset) }}"
+      register: "result"
+      failed_when: "result.rc is defined and result.rc != 0 and result.rc != 257"
+
+
