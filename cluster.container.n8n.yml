@@ -10,8 +10,8 @@
   tags: [ "dependencies" ]
 
 
-- name: "Include Dependent Playbook cluster.container.ollama.yml"
-  import_playbook: "cluster.container.ollama.yml"
+- name: "Include Dependent Playbook cluster.container.llama_cpp.yml"
+  import_playbook: "cluster.container.llama_cpp.yml"
   tags: [ "dependencies" ]
 
 
@@ -255,11 +255,11 @@
           - "cluster.network:ip={{ address }}"
           - "mosquitto.network"
           - "n8n.network"
-          - "ollama.network"
+          - "llama-cpp.network"
           - "postgresql.network"
         etc_hosts:
           "mosquitto.cluster.internal": "{{ cluster_container_addresses.mosquitto }}"
-          "ollama.cluster.internal": "{{ cluster_container_addresses.ollama }}"
+          "llama-cpp.cluster.internal": "{{ cluster_container_addresses.llama_cpp }}"
           "postgresql.cluster.internal": "{{ cluster_container_addresses.postgresql }}"
         env:
           TZ: "{{ cluster_timezone }}"

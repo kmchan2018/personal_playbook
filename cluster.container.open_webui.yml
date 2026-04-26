@@ -10,8 +10,8 @@
   tags: [ "dependencies" ]
 
 
-- name: "Include Dependent Playbook cluster.network.ollama.yml"
-  import_playbook: "cluster.network.ollama.yml"
+- name: "Include Dependent Playbook cluster.network.llama_cpp.yml"
+  import_playbook: "cluster.network.llama_cpp.yml"
   tags: [ "dependencies" ]
 
 
@@ -79,11 +79,13 @@
           - "unrestricted.network"
           - "cluster.network:ip={{ address }}"
           - "glauth.network"
-          - "ollama.network"
+          - "llama-cpp.network"
         env:
           TZ: "{{ cluster_timezone }}"
           PORT: "80"
-          OLLAMA_BASE_URL: "http://{{ cluster_container_addresses.ollama }}:11434"
+          ENABLE_OPENAI_API: true
+          OPENAI_API_BASE_URL: "http://{{ cluster_container_addresses.llama_cpp }}/v1"
+          OPENAI_API_KEY: ""
           ENABLE_VERSION_UPDATE_CHECK: "False"
         quadlet_options:
           - |-

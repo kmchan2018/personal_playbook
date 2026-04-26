@@ -15,8 +15,8 @@ cluster_public_domains:
 
 cluster_container_addresses:
   coredns: "{{ networks.coredns.subnets.servers | ansible.utils.ipmath(1) }}"
+  llama_cpp: "{{ networks.llama_cpp.subnets.servers | ansible.utils.ipmath(1) }}"
   mosquitto: "{{ networks.mosquitto.subnets.servers | ansible.utils.ipmath(1) }}"
   postgresql: "{{ networks.postgresql.subnets.servers | ansible.utils.ipmath(1) }}"
-  ollama: "{{ networks.ollama.subnets.servers | ansible.utils.ipmath(1) }}"
 
 

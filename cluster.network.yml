@@ -2,8 +2,8 @@
 
 - import_playbook: "cluster.network.cluster.yml"
 - import_playbook: "cluster.network.coredns.yml"
+- import_playbook: "cluster.network.llama_cpp.yml"
 - import_playbook: "cluster.network.mosquitto.yml"
-- import_playbook: "cluster.network.ollama.yml"
 - import_playbook: "cluster.network.postgresql.yml"
 
 

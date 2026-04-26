@@ -79,7 +79,7 @@ networks:
       oectvm: "10.84.1.1"
       server: "10.84.3.1"
 
-  ollama:
+  llama_cpp:
     network: "10.83.0.0/16"
     netmask: "255.255.0.0"
     vxlanid: 45

@@ -1,37 +1,37 @@
 
 
-- name: "Setup Ollama Network"
+- name: "Setup LLama.cpp Network"
   hosts: "cluster"
   become: true
   become_user: "root"
 
   tasks:
 
-    - name: "Setup Ollama Network: Create Ollama Network via Quadlet"
+    - name: "Setup LLama.cpp Network: Create LLama.cpp Network via Quadlet"
       containers.podman.podman_network:
-        name: "ollama"
+        name: "llama-cpp"
         state: "quadlet"
         driver: "bridge"
         internal: true
         ipam_driver: "host-local"
-        subnet: "{{ networks.ollama.network }}"
-        gateway: "{{ networks.ollama.devices[inventory_hostname] }}"
+        subnet: "{{ networks.llama_cpp.network }}"
+        gateway: "{{ networks.llama_cpp.devices[inventory_hostname] }}"
         disable_dns: true
         ip_range: >-
-          {%- set subnet = networks.ollama.subnets[inventory_hostname] -%}
+          {%- set subnet = networks.llama_cpp.subnets[inventory_hostname] -%}
           {{- subnet | ansible.utils.nthhost(3) -}}-{{- subnet | ansible.utils.nthhost(-2) -}}
         quadlet_options:
-          - "Options=com.docker.network.bridge.name=ollama"
+          - "Options=com.docker.network.bridge.name=llamacpp"
           - "Options=isolate=true"
           - "Options=mode=unmanaged"
           - |-
-              {%- set basename = 'ollama' -%}
-              {%- set vxlanid = networks.ollama.vxlanid -%}
+              {%- set basename = 'llamacpp' -%}
+              {%- set vxlanid = networks.llama_cpp.vxlanid -%}
               {%- set vxlanip = networks.private.devices[inventory_hostname] -%}
-              {%- set network = networks.ollama.network -%}
-              {%- set prefix = networks.ollama.network | ansible.utils.ipaddr('prefix') -%}
-              {%- set address = networks.ollama.devices[inventory_hostname] -%}
-              {%- set servers = networks.ollama.subnets.servers -%}
+              {%- set network = networks.llama_cpp.network -%}
+              {%- set prefix = networks.llama_cpp.network | ansible.utils.ipaddr('prefix') -%}
+              {%- set address = networks.llama_cpp.devices[inventory_hostname] -%}
+              {%- set servers = networks.llama_cpp.subnets.servers -%}
               [Service]
               ExecStartPre=ip link add {{ basename }} type bridge
               ExecStartPre=ip link add {{ basename }}X type bridge stp_state 1
@@ -84,22 +84,22 @@
               [Install]
               WantedBy=multi-user.target
 
-    - name: "Setup Ollama Network: Assign Ollama Network to Firewalld Block Zone"
+    - name: "Setup LLama.cpp Network: Assign LLama.cpp Network to Firewalld Block Zone"
       ansible.posix.firewalld:
         zone: "block"
-        interface: "ollama"
+        interface: "llamacpp"
         immediate: true
         permanent: true
         state: "enabled"
 
-    - name: "Setup Ollama Network: Configure Network Manager to Ignore Ollama Network"
+    - name: "Setup LLama.cpp Network: Configure Network Manager to Ignore LLama.cpp Network"
       ansible.builtin.copy:
-        dest: "/etc/NetworkManager/conf.d/ollama.conf"
+        dest: "/etc/NetworkManager/conf.d/llamacpp.conf"
         owner: "root"
         group: "root"
         mode: "0644"
         content: |
           [keyfile]
-          unmanaged-devices+=interface-name:ollama*
+          unmanaged-devices+=interface-name:llamacpp*
 
 
