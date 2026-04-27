@@ -51,11 +51,20 @@
 
     - name: "Setup Llama.cpp Service: Create Data Directory"
       ansible.builtin.file:
-        dest: "/var/lib/llama_cpp"
+        dest: "{{ item }}"
         state: "directory"
         owner: "llama_cpp"
         group: "llama_cpp"
         mode: "0755"
+      loop:
+        - "/srv/llama_cpp/"
+        - "/srv/llama_cpp/config"
+        - "/srv/llama_cpp/models"
+
+    - name: "Setup Llama.cpp Service: Create Empty Configuration File"
+      ansible.builtin.shell:
+        cmd: "echo 'version = 1' > /srv/llama_cpp/config/preset.ini"
+        creates: "/srv/llama_cpp/config/preset.ini"
 
     - name: "Setup Llama.cpp Service: Create Container Quadlet"
       containers.podman.podman_container:
@@ -70,7 +79,8 @@
         device:
           - "nvidia.com/gpu=all"
         volumes:
-          - "/var/lib/llama_cpp:/data:rw,z"
+          - "/srv/llama_cpp/config:/config:rw,z"
+          - "/srv/llama_cpp/models:/models:rw,z"
         network:
           - "unrestricted.network"
           - "cluster.network:ip={{ address }}"
@@ -80,9 +90,9 @@
           TZ: "{{ cluster_timezone }}"
           LLAMA_ARG_HOST: "0.0.0.0"
           LLAMA_ARG_PORT: 80
-          LLAMA_ARG_MODELS_DIR: "/data"
-          LLAMA_ARG_MODELS_MAX: 2
-          LLAMA_ARG_CTX_SIZE: 16384
+          LLAMA_ARG_MODELS_PRESET: "/config/preset.ini"
+          LLAMA_LOG_VERBOSITY: 1
+          LLAMA_OFFLINE: true
         quadlet_options:
           - |-
             [Service]
