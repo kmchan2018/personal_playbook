@@ -16,22 +16,12 @@
 
   tasks:
 
-    - name: "Configure Video Cards: Read Package List"
-      ansible.builtin.package_facts:
-        manager: "rpm"
-
     - name: "Configure Video Cards: Install Mesa VAAPI Drivers from RPM Fusion"
-      ansible.builtin.script:
-        cmd: "scripts/rpm-command-wrapper -- dnf swap -y --allowerasing mesa-va-drivers mesa-va-drivers-freeworld"
-      register: "output1"
-      changed_when: "'rpm-change-wrapper: changes detected' in output1.stderr_lines"
-
-    - name: "Configure Video Cards: Install Mesa VAAPI Drivers from RPM Fusion (i686)"
-      ansible.builtin.command:
-        cmd: "scripts/rpm-command-wrapper -- dnf swap -y --allowerasing mesa-va-drivers.i686 mesa-va-drivers-freeworld.i686"
-      when: "ansible_facts.packages['mesa-dri-drivers'] is defined and 'i686' in ansible_facts.packages['mesa-dri-drivers'] | map(attribute='arch')"
-      register: "output2"
-      changed_when: "'rpm-change-wrapper: changes detected' in output2.stderr_lines"
+      ansible.builtin.dnf:
+        name:
+          - "mesa-va-drivers-freeworld"
+          - "mesa-va-drivers-freeworld.i686"
+        state: "latest"
 
     - name: "Configure Video Cards: Install Intel VAAPI Drivers from RPM Fusion"
       ansible.builtin.dnf:
