@@ -10,6 +10,10 @@
   become: true
   become_user: "root"
 
+  vars:
+
+    desktop_system_video_nvidia_release: "580xx"
+
   tasks:
 
     - name: "Configure Video Cards: Read Package List"
@@ -39,16 +43,16 @@
     - name: "Configure Video Cards: Install Nvidia Video Drivers from RPM Fusion"
       ansible.builtin.dnf:
         name:
-          - "akmod-nvidia"
-          - "kmod-nvidia"
-          - "xorg-x11-drv-nvidia"
-          - "xorg-x11-drv-nvidia-cuda"
-          - "xorg-x11-drv-nvidia-cuda-libs"
-          - "xorg-x11-drv-nvidia-libs"
-          - "xorg-x11-drv-nvidia-power"
-          - "xorg-x11-drv-nvidia-cuda-libs.i686"
-          - "xorg-x11-drv-nvidia-libs.i686"
+          - "akmod-nvidia{{ suffix }}"
+          - "kmod-nvidia{{ suffix }}"
+          - "xorg-x11-drv-nvidia{{ suffix }}"
+          - "xorg-x11-drv-nvidia{{ suffix }}-cuda"
+          - "xorg-x11-drv-nvidia{{ suffix }}-cuda-libs"
+          - "xorg-x11-drv-nvidia{{ suffix }}-libs"
+          - "xorg-x11-drv-nvidia{{ suffix }}-power"
         state: "latest"
+      vars:
+        suffix: "{{ '-' ~ desktop_system_video_nvidia_release if desktop_system_video_nvidia_release != '' else '' }}"
 
     - name: "Configure Video Cards: Create Configuration Directories"
       ansible.builtin.file:
