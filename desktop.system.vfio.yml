@@ -20,6 +20,29 @@
           vfio_pci
           vfio_virqfd
 
+    - name: "Configure Virtual Function IO: Register Devices for VFIO"
+      ansible.builtin.copy:
+        dest: "/etc/modprobe.d/vfio.conf"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |
+          softdep nouveau pre: vfio-pci
+          softdep nvidiafb pre: vfio-pci
+          softdep snd_hda_intel pre: vfio-pci
+          softdep nvidia-gpu pre: vfio-pci
+          softdep i2c_nvidia_gpu pre: vfio-pci
+          options vfio-pci ids=
+          {%- set ns = namespace(sep='') -%}
+          {%- for device in devices | default([]) -%}
+          {%- for address in hardware_pci_devices[device]['addresses'] -%}
+          {{ ns.sep }}{{ address.vendor }}:{{ address.model }}
+          {%- set ns.sep = ',' -%}
+          {%- endfor -%}
+          {%- endfor -%}
+      vars:
+        devices: [ '1050ti' ]
+
     - name: "Configure Virtual Function IO: Enable IOMMU Support in Kernel Command Line"
       ansible.builtin.script:
         cmd: >-
@@ -36,5 +59,14 @@
           {% endif %}"
       register: "output"
       changed_when: "'file-command-wrapper: changes detected' in output.stderr_lines"
+
+    - name: "Configure Virtual Function IO: Configure VFIO Udev Rule"
+      ansible.builtin.copy:
+        dest: "/etc/udev/rules.d/99-vfio.rules"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |
+          SUBSYSTEM=="vfio", OWNER="root", GROUP="kvm", MODE="0660"
 
 
