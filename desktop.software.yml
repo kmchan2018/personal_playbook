@@ -15,7 +15,6 @@
 - import_playbook: "desktop.software.moonlight.yml"
 - import_playbook: "desktop.software.mysql.yml"
 - import_playbook: "desktop.software.node.yml"
-- import_playbook: "desktop.software.packaging.yml"
 - import_playbook: "desktop.software.php.yml"
 - import_playbook: "desktop.software.postgresql.yml"
 - import_playbook: "desktop.software.python.yml"
