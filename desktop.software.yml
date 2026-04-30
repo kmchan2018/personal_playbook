@@ -12,7 +12,6 @@
 - import_playbook: "desktop.software.firefox.yml"
 - import_playbook: "desktop.software.golang.yml"
 - import_playbook: "desktop.software.java.yml"
-- import_playbook: "desktop.software.looking_glass.yml"
 - import_playbook: "desktop.software.lutris.yml"
 - import_playbook: "desktop.software.moonlight.yml"
 - import_playbook: "desktop.software.mysql.yml"
@@ -22,7 +21,6 @@
 - import_playbook: "desktop.software.postgresql.yml"
 - import_playbook: "desktop.software.python.yml"
 - import_playbook: "desktop.software.steam.yml"
-- import_playbook: "desktop.software.virt-manager.yml"
 - import_playbook: "desktop.software.wine.yml"
 - import_playbook: "desktop.software.zoom.yml"
 
