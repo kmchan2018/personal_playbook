@@ -1,0 +1,23 @@
+
+
+- name: "Setup Qemu Virtual Machine Tools"
+  hosts: "desktop"
+  become: true
+  become_user: "root"
+
+  tasks:
+
+    - name: "Setup Qemu Virtual Machine Tools: Install Qemu and Other Tools from Distribution"
+      ansible.builtin.dnf:
+        name:
+          - "qemu"
+          - "libguestfs"
+          - "libguestfs-appliance"
+          - "libguestfs-bash-completion"
+          - "libguestfs-forensics"
+          - "libguestfs-inspect-icons"
+          - "libguestfs-rescue"
+          - "libguestfs-rsync"
+        state: "latest"
+
+

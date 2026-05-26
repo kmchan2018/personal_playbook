@@ -19,6 +19,7 @@
 - import_playbook: "desktop.software.php.yml"
 - import_playbook: "desktop.software.postgresql.yml"
 - import_playbook: "desktop.software.python.yml"
+- import_playbook: "desktop.software.qemu.yml"
 - import_playbook: "desktop.software.steam.yml"
 - import_playbook: "desktop.software.wine.yml"
 - import_playbook: "desktop.software.zoom.yml"
