@@ -7,6 +7,7 @@
 - import_playbook: "desktop.software.desktop.yml"
 - import_playbook: "desktop.software.diy_layout_creator.yml"
 - import_playbook: "desktop.software.dotnet.yml"
+- import_playbook: "desktop.software.esptool.yml"
 - import_playbook: "desktop.software.fcitx.yml"
 - import_playbook: "desktop.software.firefox.yml"
 - import_playbook: "desktop.software.golang.yml"

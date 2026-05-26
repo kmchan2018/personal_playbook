@@ -1,0 +1,15 @@
+
+
+- name: "Setup ESP Development Tools"
+  hosts: "desktop"
+  become: true
+  become_user: "root"
+
+  tasks:
+
+    - name: "Setup ESP Development Tools: Install ESP Development Tools from Distribution"
+      ansible.builtin.dnf:
+        name: "esptool"
+        state: "latest"
+
+
