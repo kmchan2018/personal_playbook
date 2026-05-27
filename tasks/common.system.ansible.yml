@@ -29,6 +29,7 @@
       - "python3-ansible-lint"
       - "python3-cryptography"
       - "python3-docker"
+      - "python3-github3py"
       - "python3-libvirt"
       - "python3-netaddr"
       - "python3-psycopg2"
