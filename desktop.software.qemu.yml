@@ -18,6 +18,9 @@
           - "libguestfs-inspect-icons"
           - "libguestfs-rescue"
           - "libguestfs-rsync"
+          - "passt"
+          - "passt-selinux"
+          - "swtpm"
         state: "latest"
 
 
