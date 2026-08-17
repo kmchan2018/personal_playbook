@@ -13,5 +13,7 @@
       vars:
         limits:
           - { domain: "kmchan", type: "soft", item: "nofile", value: "8192" }
+          - { domain: "@kvm", type: "soft", item: "memlock", value: "unlimited" }
+          - { domain: "@kvm", type: "hard", item: "memlock", value: "unlimited" }
 
 
