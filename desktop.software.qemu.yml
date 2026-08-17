@@ -21,6 +21,7 @@
           - "passt"
           - "passt-selinux"
           - "swtpm"
+          - "virtiofsd"
         state: "latest"
 
 
