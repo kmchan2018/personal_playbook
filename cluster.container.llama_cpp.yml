@@ -57,6 +57,8 @@
         group: "llama_cpp"
         mode: "0755"
       loop:
+        - "/etc/llama_cpp/"
+        - "/etc/llama_cpp/scripts"
         - "/srv/llama_cpp/"
         - "/srv/llama_cpp/config"
         - "/srv/llama_cpp/models"
@@ -106,6 +108,64 @@
       vars:
         subnet: "{{ networks.cluster.subnets[cluster_container_llama_cpp_address_subnet] }}"
         address: "{{ subnet | ansible.utils.ipmath(cluster_container_llama_cpp_address_offset) }}"
+
+    - name: "Setup Llama.cpp Service: Install Unload Script"
+      ansible.builtin.copy:
+        dest: "/etc/llama_cpp/scripts/unload"
+        owner: "root"
+        group: "root"
+        mode: "0755"
+        content: |-
+          #!/bin/bash
+
+          BASEURL="http://{{ cluster_container_llama_cpp_hostname }}.{{ cluster_domain }}"
+          FILTER='.data | map(select(.status.value == "sleeping")) | map(.id) []'
+          TIMEOUT=30
+
+          LIST1=$(curl -s "${BASEURL}/models" | jq -r "${FILTER}")
+
+          if [[ -n "${LIST1}" ]]; then
+            sleep "${TIMEOUT}"
+            LIST2=$(curl -s "${BASEURL}/models" | jq -r "${FILTER}")
+
+            ( echo "$LIST1"; echo "$LIST2" ) | sort | uniq -d | while IFS= read LINE; do
+              if [[ -n "${LINE}" ]]; then
+                echo "Unloading ${LINE}..."
+                curl -s -X POST "${BASEURL}/models/unload" -H "Content-Type: application/json" -d "{\"model\": \"$LINE\"}"
+              fi
+            done
+          fi
+
+    - name: "Setup Llama.cpp Service: Install Unload Timer"
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/llama-cpp-unload.timer"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |-
+          [Timer]
+          OnCalendar=*:0/5
+          Persistent=true
+          [Install]
+          WantedBy=timers.target
+
+    - name: "Setup Llama.cpp Service: Install Unload Service"
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/llama-cpp-unload.service"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |-
+          [Service]
+          Type=oneshot
+          ExecCondition=podman container inspect -f '{{ "{{" }}.Name{{ "}}" }}' llama-cpp
+          ExecStart=/bin/bash /etc/llama_cpp/scripts/unload
+
+    - name: "Setup Llama.cpp Service: Enable Unload Timer"
+      ansible.builtin.systemd_service:
+        name: "llama-cpp-unload.timer"
+        enabled: true
+        daemon-reload: true
 
 
 - name: "Setup Llama.cpp Service"
