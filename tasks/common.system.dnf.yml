@@ -1,7 +1,7 @@
 
 
 - name: "Configure DNF Package Manager"
-  when: "ansible_os_family | lower == 'redhat'"
+  when: "ansible_facts.os_family | lower == 'redhat'"
   block:
 
     - name: "Configure DNF Package Manager: Install Required Packages"

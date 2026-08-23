@@ -49,9 +49,9 @@
           scripts/file-command-wrapper --file /etc/default/grub --
           grubby --update-kernel=ALL
           --args="iommu=pt
-          {% if 'GenuineIntel' in ansible_processor %}
+          {% if 'GenuineIntel' in ansible_facts.processor %}
           intel_iommu=on
-          {% elif 'AuthenticAMD' in ansible_processor %}
+          {% elif 'AuthenticAMD' in ansible_facts.processor %}
           amd_iommu=on
           {% endif %}
           {% if system_vfio_acs_override | default('') != '' %}

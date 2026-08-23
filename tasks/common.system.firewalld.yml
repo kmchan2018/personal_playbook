@@ -18,7 +18,7 @@
     dest: "/etc/firewalld/firewalld.conf"
     src: "firewalld-standard.conf"
     state: "link"
-  when: "ansible_distribution | lower == 'fedora'"
+  when: "ansible_facts.distribution | lower == 'fedora'"
 
 - name: "Configure Firewalld: Apply Service Based Rules"
   ansible.posix.firewalld:

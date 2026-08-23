@@ -16,7 +16,7 @@
 
     - name: "Setup VSCodium: Install the RPM Package"
       ansible.builtin.dnf5:
-        name: "https://github.com/VSCodium/vscodium/releases/download/{{ version }}/codium-{{ version }}-el8.{{ ansible_architecture }}.rpm"
+        name: "https://github.com/VSCodium/vscodium/releases/download/{{ version }}/codium-{{ version }}-el8.{{ ansible_facts.architecture }}.rpm"
         state: "present"
         disable_gpg_check: "true"
       vars:

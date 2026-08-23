@@ -3,9 +3,9 @@
 - name: "Configure Network Manager: Install Required Packages"
   ansible.builtin.package:
     name: >-
-      {%- if ansible_distribution | lower == 'fedora' -%}
+      {%- if ansible_facts.distribution | lower == 'fedora' -%}
       {{- fedora -}}
-      {%- elif ansible_os_family | lower == 'redhat' -%}
+      {%- elif ansible_facts.os_family | lower == 'redhat' -%}
       {{- redhat -}}
       {%- endif -%}
     state: "latest"

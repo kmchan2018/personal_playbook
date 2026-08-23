@@ -8,9 +8,9 @@
     mode: "0644"
     content: |-
       kvm
-      {% if "GenuineIntel" in ansible_processor %}
+      {% if "GenuineIntel" in ansible_facts.processor %}
       kvm_intel
-      {% elif "AuthenticAMD" in ansible_processor %}
+      {% elif "AuthenticAMD" in ansible_facts.processor %}
       kvm_amd
       {% endif %}
 
@@ -22,8 +22,8 @@
     mode: "0644"
     content: |-
       {% for module in options | default({}) | dict2items %}
-      {% if "GenuineIntel" in ansible_processor and module.key == 'kvm_amd' %}
-      {% elif "AuthenticAMD" in ansible_processor and module.key == 'kvm_intel' %}
+      {% if "GenuineIntel" in ansible_facts.processor and module.key == 'kvm_amd' %}
+      {% elif "AuthenticAMD" in ansible_facts.processor and module.key == 'kvm_intel' %}
       {% else %}
       options {{ module.key -}}
         {%- for option in module.value | default({}) | dict2items %} {{ option.key }}={{ option.value }}{% endfor %}

@@ -5,9 +5,10 @@
     conn_name: "Home Network"
     type: "ethernet"
     ifname: >-
-      {{ ((lookup('vars', *(ansible_interfaces | map('regex_replace', '^', 'ansible_'))) |
-      selectattr('macaddress', 'defined') |
-      items2dict(key_name='macaddress', value_name='device')))[interface]
+      {{ (ansible_facts.interfaces |
+      map('ansible.builtin.extract', ansible_facts) |
+      ansible.builtin.selectattr('macaddress', 'defined') |
+      ansible.builtin.items2dict(key_name='macaddress', value_name='device'))[interface]
       if interface is defined else omit }}
     method4: "auto"
     zone: "home"

@@ -15,8 +15,8 @@
         state: "present"
         disable_gpg_check: "true"
       vars:
-        family: "{{ 'fedora' if ansible_distribution == 'Fedora' else 'el' }}"
-        version: "{{ ansible_distribution_version }}"
+        family: "{{ 'fedora' if ansible_facts.distribution == 'Fedora' else 'el' }}"
+        version: "{{ ansible_facts.distribution_version }}"
 
     - name: "Configure RPMFusion: Install RPM Fusion Appstream Data"
       ansible.builtin.dnf:
