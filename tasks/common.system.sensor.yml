@@ -6,11 +6,13 @@
     state: "latest"
 
 - name: "Configure Hardware Sensor: Enable Kernel Modules at Boot"
-  ansible.builtin.copy:
+  ansible.builtin.blockinfile:
     dest: "/etc/modules-load.d/sensor.conf"
+    state: "present"
     owner: "root"
     group: "root"
     mode: "0644"
+    marker: "# Ansible: {mark} Hardware Sensor Module List"
     content: |
       {% for module in modules | default([]) %}
       {{ module }}
@@ -20,11 +22,13 @@
     - "modules is iterable"
 
 - name: "Configure Hardware Sensor: Update Kernel Module Parameters"
-  ansible.builtin.copy:
+  ansible.builtin.blockinfile:
     dest: "/etc/modprobe.d/sensor.conf"
+    state: "present"
     owner: "root"
     group: "root"
     mode: "0644"
+    marker: "# Ansible: {mark} Hardware Sensor Module Options"
     content: |
       {% for module in options | default({}) | dict2items %}
       {% if module.key in modules | default([]) %}

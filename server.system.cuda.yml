@@ -78,11 +78,12 @@
       when: "system_cuda_driver_version is defined"
 
     - name: "Configure CUDA: Disable Nouveau Driver"
-      ansible.builtin.copy:
+      ansible.builtin.blockinfile:
         dest: "/etc/modprobe.d/nvidia.conf"
         owner: "root"
         group: "root"
         mode: "0644"
+        marker: "# Ansible: {mark} Nouvenu Module Options"
         content: |-
           blacklist nouveau
           options nouveau modeset=0

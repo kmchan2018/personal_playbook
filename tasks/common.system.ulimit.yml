@@ -1,11 +1,13 @@
 
 
 - name: "Configure User Limit: Install Configuration File"
-  ansible.builtin.copy:
+  ansible.builtin.blockinfile:
     dest: "/etc/security/limits.d/local.conf"
+    state: "present"
     owner: "root"
     group: "root"
     mode: "0644"
+    marker: "# Ansible: {mark} User Resource Limit"
     content: |
       # domain                      type           item           value
       {% for limit in limits | default([]) %}

@@ -8,11 +8,12 @@
   tasks:
 
     - name: "Configure Virtual Function IO: Enable Kernel Modules at Boot"
-      ansible.builtin.copy:
+      ansible.builtin.blockinfile:
         dest: "/etc/modules-load.d/vfio.conf"
         owner: "root"
         group: "root"
         mode: "0644"
+        marker: "# Ansible: {mark} VFIO Module List"
         content: |
           pci_stub
           vfio
@@ -21,11 +22,12 @@
           vfio_virqfd
 
     - name: "Configure Virtual Function IO: Register Devices for VFIO"
-      ansible.builtin.copy:
+      ansible.builtin.blockinfile:
         dest: "/etc/modprobe.d/vfio.conf"
         owner: "root"
         group: "root"
         mode: "0644"
+        marker: "# Ansible: {mark} VFIO Module Options"
         content: |
           softdep nouveau pre: vfio-pci
           softdep nvidiafb pre: vfio-pci
@@ -61,11 +63,12 @@
       changed_when: "'file-command-wrapper: changes detected' in output.stderr_lines"
 
     - name: "Configure Virtual Function IO: Configure VFIO Udev Rule"
-      ansible.builtin.copy:
+      ansible.builtin.blockinfile:
         dest: "/etc/udev/rules.d/99-vfio.rules"
         owner: "root"
         group: "root"
         mode: "0644"
+        marker: "# Ansible: {mark} VFIO Udev Rules"
         content: |
           SUBSYSTEM=="vfio", OWNER="root", GROUP="kvm", MODE="0660"
 

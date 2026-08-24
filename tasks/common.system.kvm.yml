@@ -1,11 +1,13 @@
 
 
 - name: "Configure Kernel-Based Virtual Machine: Enable Kernel Modules at Boot"
-  ansible.builtin.copy:
+  ansible.builtin.blockinfile:
     dest: "/etc/modules-load.d/kvm.conf"
+    state: "present"
     owner: "root"
     group: "root"
     mode: "0644"
+    marker: "# Ansible: {mark} KVM Module List"
     content: |-
       kvm
       {% if "GenuineIntel" in ansible_facts.processor %}
@@ -15,11 +17,13 @@
       {% endif %}
 
 - name: "Configure Kernel-Based Virtual Machine: Update Kernel Module Parameters"
-  ansible.builtin.copy:
+  ansible.builtin.blockinfile:
     dest: "/etc/modprobe.d/kvm.conf"
+    state: "present"
     owner: "root"
     group: "root"
     mode: "0644"
+    marker: "# Ansible: {mark} KVM Module Options"
     content: |-
       {% for module in options | default({}) | dict2items %}
       {% if "GenuineIntel" in ansible_facts.processor and module.key == 'kvm_amd' %}

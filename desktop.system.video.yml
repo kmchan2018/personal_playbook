@@ -56,11 +56,12 @@
         - { path: "/etc/udev/rules.d" }
 
     - name: "Configure Video Cards: Setup Kernel Module Options"
-      ansible.builtin.copy:
+      ansible.builtin.blockinfile:
         dest: "/etc/modprobe.d/video.conf"
         owner: "root"
         group: "root"
         mode: "0644"
+        marker: "# Ansible: {mark} AMDGPU Module Options"
         content: |
           options amdgpu ppfeaturemask=0xffffffff
 
@@ -81,11 +82,12 @@
     # and properties for compute/offload video devices.
 
     - name: "Configure Video Cards: Exclude Compute/Offload Video Cards from Logind Seats"
-      ansible.builtin.copy:
+      ansible.builtin.blockinfile:
         dest: "/etc/udev/rules.d/99-video.rules"
         owner: "root"
         group: "root"
         mode: "0644"
+        marker: "# Ansible: {mark} Video Card Udev Rules"
         content: |
           {% for device in devices | default([]) %}
           {% for address in hardware_pci_devices[device]['addresses'] | default([]) %}

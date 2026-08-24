@@ -44,11 +44,13 @@
       - "NetworkManager-wwan"
 
 - name: "Configure Network Manager: Install Local Configuration"
-  ansible.builtin.copy:
+  ansible.builtin.blockinfile:
     dest: "/etc/NetworkManager/conf.d/local.conf"
+    state: "present"
     owner: "root"
     group: "root"
     mode: "0644"
+    marker: "# Ansible: {mark} Network Manager Options"
     content: |
       {% for section in options | default({}) | dict2items %}
       {% for tuple in section.value | dict2items %}

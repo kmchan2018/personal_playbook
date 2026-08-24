@@ -6,11 +6,13 @@
     state: "latest"
 
 - name: "Configure MD RAID Support: Setup MD RAID Options"
-  ansible.builtin.copy:
+  ansible.builtin.blockinfile:
     dest: "/etc/sysctl.d/99-mdraid.conf"
+    state: "present"
     owner: "root"
     group: "root"
     mode: "0644"
+    marker: "# Ansible: {mark} MD-RAID Options"
     content: |-
       {% for option in options | default({}) | dict2items %}
       {% if option.value is none %}
