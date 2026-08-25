@@ -115,7 +115,9 @@
     section: "wireguard-peer.{{ wireguard_keypairs.private[item].public_key }}"
     option: "persistent-keepalive"
     state: >-
-      {%- if wireguard_peers.private[inventory_hostname].keepalive is integer -%}
+      {%- if wireguard_peers.private[inventory_hostname].keepalive is not defined -%}
+        absent
+      {%- elif wireguard_peers.private[inventory_hostname].keepalive is integer -%}
         present
       {%- elif wireguard_peers.private[inventory_hostname].keepalive is true -%}
         present
@@ -123,7 +125,9 @@
         absent
       {%- endif -%}
     value: >-
-      {%- if wireguard_peers.private[inventory_hostname].keepalive is integer -%}
+      {%- if wireguard_peers.private[inventory_hostname].keepalive is not defined -%}
+        {{ omit }}
+      {%- elif wireguard_peers.private[inventory_hostname].keepalive is integer -%}
         {{- wireguard_peers.private[inventory_hostname].keepalive -}}
       {%- elif wireguard_peers.private[inventory_hostname].keepalive is true -%}
         25
