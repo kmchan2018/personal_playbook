@@ -295,8 +295,8 @@
             After=n8n-redis.service
           - |-
             [Service]
-            ExecStartPost=nft add element bridge podman-cluster whitelist { {{ address }} }
-            ExecStopPost=nft delete element bridge podman-cluster whitelist { {{ address }} }
+            ExecStartPost=nft add element bridge cluster-cluster whitelist { {{ address }} }
+            ExecStopPost=nft delete element bridge cluster-cluster whitelist { {{ address }} }
             Restart=always
             RestartSec=5
             RestartSteps=10

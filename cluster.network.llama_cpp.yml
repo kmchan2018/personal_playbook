@@ -19,7 +19,7 @@
     gateway: "{{ networks[network].devices[inventory_hostname] }}"
     servers: "{{ networks[network].subnets.servers }}"
     interface: "clusterN{{ vlanid }}"
-    firewall: "podman-{{ network }}"
+    firewall: "cluster-{{ network }}"
 
   tasks:
 

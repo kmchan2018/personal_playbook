@@ -18,7 +18,7 @@
     prefix: "{{ networks[network].network | ansible.utils.ipaddr('prefix') }}"
     gateway: "{{ networks[network].devices[inventory_hostname] }}"
     interface: "clusterN{{ vlanid }}"
-    firewall: "podman-{{ network }}"
+    firewall: "cluster-{{ network }}"
 
   tasks:
 
