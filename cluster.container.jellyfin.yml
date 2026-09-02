@@ -26,7 +26,7 @@
 
   tasks:
 
-    - name: "Setup Nextcloud Service: Find Existing Data Directory"
+    - name: "Setup Jellyfin Service: Find Existing Data Directory"
       ansible.builtin.stat:
         path: "/srv/jellyfin"
       register: "cluster_container_jellyfin_status"
@@ -74,25 +74,25 @@
     - name: "Setup Jellyfin Service: Check Data Directory Ownership Issue"
       ansible.builtin.fail:
         msg: >-
-          Data directory /srv/nextcloud exists but has broken ownership.
-          It should be owned by nextcloud:nextcloud (
-          {{ cluster_container_nextcloud_user.uid }}:
-          {{ cluster_container_nextcloud_group.gid }}
+          Data directory /srv/jellyfin exists but has broken ownership.
+          It should be owned by jellyfin:jellyfin (
+          {{ cluster_container_jellyfin_user.uid }}:
+          {{ cluster_container_jellyfin_group.gid }}
           ). However, it is currently owned by
-          {{ cluster_container_nextcloud_status.stat.pw_name }}:
-          {{ cluster_container_nextcloud_status.stat.gr_name }} (
-          {{ cluster_container_nextcloud_status.stat.uid }}:
-          {{ cluster_container_nextcloud_status.stat.gid }}
+          {{ cluster_container_jellyfin_status.stat.pw_name }}:
+          {{ cluster_container_jellyfin_status.stat.gr_name }} (
+          {{ cluster_container_jellyfin_status.stat.uid }}:
+          {{ cluster_container_jellyfin_status.stat.gid }}
           ). Review and correct the ownership ownership of the data
           directory and its contents accordingly.
       when: >-
-        cluster_container_nextcloud_status.stat.exists is true and
+        cluster_container_jellyfin_status.stat.exists is true and
         ((
-          cluster_container_nextcloud_status.stat.pw_name is defined and
-          cluster_container_nextcloud_status.stat.pw_name != 'nextcloud'
+          cluster_container_jellyfin_status.stat.pw_name is defined and
+          cluster_container_jellyfin_status.stat.pw_name != 'jellyfin'
           ) or (
-          cluster_container_nextcloud_status.stat.gr_name is defined and
-          cluster_container_nextcloud_status.stat.gr_name != 'nextcloud'
+          cluster_container_jellyfin_status.stat.gr_name is defined and
+          cluster_container_jellyfin_status.stat.gr_name != 'jellyfin'
         ))
 
     - name: "Setup Jellyfin Service: Create Data Directory"
