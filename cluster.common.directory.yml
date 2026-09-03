@@ -1,0 +1,24 @@
+
+
+- name: "Setup Cluster Directories"
+  hosts: "cluster"
+  become: true
+  become_user: "root"
+
+  tasks:
+
+    - name: "Setup Cluster Directories: Create Directories"
+      ansible.builtin.file:
+        dest: "{{ item.path }}"
+        state: "directory"
+        owner: "{{ item.owner | default('root') }}"
+        group: "{{ item.group | default('root') }}"
+        mode: "{{ item.mode | default('0755') }}"
+      loop:
+        - { path: "/etc/cluster" }
+        - { path: "/etc/cluster/selinux" }
+        - { path: "/srv/cluster" }
+        - { path: "/var/lib/cluster" }
+        - { path: "/var/log/cluster" }
+
+
