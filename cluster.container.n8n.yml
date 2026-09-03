@@ -1,7 +1,7 @@
 
 
-- name: "Include Dependent Playbook cluster.network.cluster.yml"
-  import_playbook: "cluster.network.cluster.yml"
+- name: "Include Dependent Playbook cluster.network.ingress.yml"
+  import_playbook: "cluster.network.ingress.yml"
   tags: [ "dependencies" ]
 
 
@@ -252,7 +252,7 @@
           - "n8n-runner-auth-token,type=mount"
         network:
           - "unrestricted.network"
-          - "cluster.network:ip={{ address }}"
+          - "ingress.network:ip={{ address }}"
           - "mosquitto.network"
           - "n8n.network"
           - "llama-cpp.network"
@@ -295,8 +295,8 @@
             After=n8n-redis.service
           - |-
             [Service]
-            ExecStartPost=nft add element bridge cluster-cluster whitelist { {{ address }} }
-            ExecStopPost=nft delete element bridge cluster-cluster whitelist { {{ address }} }
+            ExecStartPost=nft add element bridge cluster-ingress whitelist { {{ address }} }
+            ExecStopPost=nft delete element bridge cluster-ingress whitelist { {{ address }} }
             Restart=always
             RestartSec=5
             RestartSteps=10
@@ -305,7 +305,7 @@
             [Install]
             WantedBy=multi-user.target
       vars:
-        subnet: "{{ networks.cluster.subnets[cluster_container_n8n_address_subnet] }}"
+        subnet: "{{ networks.ingress.subnets[cluster_container_n8n_address_subnet] }}"
         address: "{{ subnet | ansible.utils.ipmath(cluster_container_n8n_address_offset) }}"
 
     - name: "Setup n8n Service: Create PostgreSQL User"
@@ -361,7 +361,7 @@
         value: "{{ address }} {{ cluster_container_n8n_hostname }}.{{ cluster_domain }}"
         insertbefore: '^# END ANSIBLE MANAGED BLOCK \(cluster\)$'
       vars:
-        subnet: "{{ networks.cluster.subnets[cluster_container_n8n_address_subnet] }}"
+        subnet: "{{ networks.ingress.subnets[cluster_container_n8n_address_subnet] }}"
         address: "{{ subnet | ansible.utils.ipmath(cluster_container_n8n_address_offset) }}"
 
     - name: "Setup n8n Service: Add Hostname to CoreDNS Host File"
@@ -371,7 +371,7 @@
         regexp: '\s{{ cluster_container_n8n_hostname }}\.{{ cluster_domain | regex_escape }}$'
         value: "{{ address }} {{ cluster_container_n8n_hostname }}.{{ cluster_domain }}"
       vars:
-        subnet: "{{ networks.cluster.subnets[cluster_container_n8n_address_subnet] }}"
+        subnet: "{{ networks.ingress.subnets[cluster_container_n8n_address_subnet] }}"
         address: "{{ subnet | ansible.utils.ipmath(cluster_container_n8n_address_offset) }}"
       register: "result"
       failed_when: "result.rc is defined and result.rc != 0 and result.rc != 257"

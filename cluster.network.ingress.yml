@@ -5,14 +5,14 @@
   tags: [ "dependencies" ]
 
 
-- name: "Setup Cluster Network"
+- name: "Setup Ingress Network"
   hosts: "cluster"
   become: true
   become_user: "root"
 
   vars:
 
-    network: "cluster"
+    network: "ingress"
     vlanid: "{{ cluster_network_bridge_vlans[network] | mandatory }}"
     subnet: "{{ networks[network].network }}"
     prefix: "{{ networks[network].network | ansible.utils.ipaddr('prefix') }}"
@@ -22,9 +22,9 @@
 
   tasks:
 
-    - name: "Setup Cluster Network: Create Cluster Network via Quadlet"
+    - name: "Setup Ingress Network: Create Cluster Network via Quadlet"
       containers.podman.podman_network:
-        name: "cluster"
+        name: "ingress"
         state: "quadlet"
         driver: "bridge"
         ipam_driver: "host-local"
@@ -81,7 +81,7 @@
               [Install]
               WantedBy=multi-user.target
 
-    - name: "Setup Cluster Network: Assign Cluster Network to Firewalld Internal Zone"
+    - name: "Setup Ingress Network: Assign Cluster Network to Firewalld Internal Zone"
       ansible.posix.firewalld:
         zone: "internal"
         interface: "{{ interface }}"

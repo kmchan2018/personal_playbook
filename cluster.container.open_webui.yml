@@ -1,7 +1,7 @@
 
 
-- name: "Include Dependent Playbook cluster.network.cluster.yml"
-  import_playbook: "cluster.network.cluster.yml"
+- name: "Include Dependent Playbook cluster.network.ingress.yml"
+  import_playbook: "cluster.network.ingress.yml"
   tags: [ "dependencies" ]
 
 
@@ -77,7 +77,7 @@
           - "/srv/open_webui:/app/backend/data:rw,z"
         network:
           - "unrestricted.network"
-          - "cluster.network:ip={{ address }}"
+          - "ingress.network:ip={{ address }}"
           - "glauth.network"
           - "llama-cpp.network"
         env:
@@ -98,7 +98,7 @@
             [Install]
             WantedBy=multi-user.target
       vars:
-        subnet: "{{ networks.cluster.subnets[cluster_container_open_webui_address_subnet] }}"
+        subnet: "{{ networks.ingress.subnets[cluster_container_open_webui_address_subnet] }}"
         address: "{{ subnet | ansible.utils.ipmath(cluster_container_open_webui_address_offset) }}"
 
 
@@ -136,7 +136,7 @@
         value: "{{ address }} {{ cluster_container_open_webui_hostname }}.{{ cluster_domain }}"
         insertbefore: '^# END ANSIBLE MANAGED BLOCK \(cluster\)$'
       vars:
-        subnet: "{{ networks.cluster.subnets[cluster_container_open_webui_address_subnet] }}"
+        subnet: "{{ networks.ingress.subnets[cluster_container_open_webui_address_subnet] }}"
         address: "{{ subnet | ansible.utils.ipmath(cluster_container_open_webui_address_offset) }}"
 
     - name: "Setup Open WebUI Service: Add Hostname to CoreDNS Host File"
@@ -146,7 +146,7 @@
         regexp: '\s{{ cluster_container_open_webui_hostname }}\.{{ cluster_domain | regex_escape }}$'
         value: "{{ address }} {{ cluster_container_open_webui_hostname }}.{{ cluster_domain }}"
       vars:
-        subnet: "{{ networks.cluster.subnets[cluster_container_open_webui_address_subnet] }}"
+        subnet: "{{ networks.ingress.subnets[cluster_container_open_webui_address_subnet] }}"
         address: "{{ subnet | ansible.utils.ipmath(cluster_container_open_webui_address_offset) }}"
       register: "result"
       failed_when: "result.rc is defined and result.rc != 0 and result.rc != 257"

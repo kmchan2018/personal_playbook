@@ -1,7 +1,7 @@
 
 
-- name: "Include Dependent Playbook cluster.network.cluster.yml"
-  import_playbook: "cluster.network.cluster.yml"
+- name: "Include Dependent Playbook cluster.network.ingress.yml"
+  import_playbook: "cluster.network.ingress.yml"
   tags: [ "dependencies" ]
 
 
@@ -44,7 +44,7 @@
           host: "nextcloud-redis"
           port: 6379
         trusted_proxies:
-          - "{{ networks.cluster.network }}"
+          - "{{ networks.ingress.network }}"
         trusted_domains: >-
           {{ ([
             "localhost",
@@ -264,14 +264,14 @@
           - "nextcloud-admin-password,type=mount"
         network:
           - "unrestricted.network"
-          - "cluster.network:ip={{ address }}"
+          - "ingress.network:ip={{ address }}"
           - "postgresql.network"
           - "nextcloud.network"
           - "glauth.network"
         env:
           TZ: "{{ cluster_timezone }}"
           NEXTCLOUD_DATA_DIR: "/var/www/data"
-          TRUSTED_PROXIES: "{{ networks.cluster.network }}"
+          TRUSTED_PROXIES: "{{ networks.ingress.network }}"
           POSTGRES_HOST: "{{ cluster_container_addresses.postgresql }}"
           POSTGRES_DB: "nextcloud"
           POSTGRES_USER: "nextcloud"
@@ -296,7 +296,7 @@
             [Install]
             WantedBy=multi-user.target
       vars:
-        subnet: "{{ networks.cluster.subnets[cluster_container_nextcloud_address_subnet] }}"
+        subnet: "{{ networks.ingress.subnets[cluster_container_nextcloud_address_subnet] }}"
         address: "{{ subnet | ansible.utils.ipmath(cluster_container_nextcloud_address_offset) }}"
 
     - name: "Setup Nextcloud Service: Install Cron Timer Files"
@@ -384,7 +384,7 @@
         value: "{{ address }} {{ cluster_container_nextcloud_hostname }}.{{ cluster_domain }}"
         insertbefore: '^# END ANSIBLE MANAGED BLOCK \(cluster\)$'
       vars:
-        subnet: "{{ networks.cluster.subnets[cluster_container_nextcloud_address_subnet] }}"
+        subnet: "{{ networks.ingress.subnets[cluster_container_nextcloud_address_subnet] }}"
         address: "{{ subnet | ansible.utils.ipmath(cluster_container_nextcloud_address_offset) }}"
 
     - name: "Setup Nextcloud Service: Add Hostname to CoreDNS Host File"
@@ -394,7 +394,7 @@
         regexp: '\s{{ cluster_container_nextcloud_hostname }}\.{{ cluster_domain | regex_escape }}$'
         value: "{{ address }} {{ cluster_container_nextcloud_hostname }}.{{ cluster_domain }}"
       vars:
-        subnet: "{{ networks.cluster.subnets[cluster_container_nextcloud_address_subnet] }}"
+        subnet: "{{ networks.ingress.subnets[cluster_container_nextcloud_address_subnet] }}"
         address: "{{ subnet | ansible.utils.ipmath(cluster_container_nextcloud_address_offset) }}"
       register: "result"
       failed_when: "result.rc is defined and result.rc != 0 and result.rc != 257"

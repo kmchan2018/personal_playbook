@@ -36,7 +36,7 @@ networks:
       phone: "192.168.254.129"
       laptop: "192.168.254.130"
 
-  cluster:
+  ingress:
     network: "10.87.0.0/16"
     netmask: "255.255.0.0"
     subnets:

@@ -6,12 +6,12 @@ wireguard_peers:
     oectvm:
       role: "gateway"
       routes:
-        - subnet: "{{ networks.cluster.subnets.oectvm }}"
+        - subnet: "{{ networks.ingress.subnets.oectvm }}"
           exclude: [ "server" ]
     server:
       role: "internal"
       routes:
-        - subnet: "{{ networks.cluster.subnets.server }}"
+        - subnet: "{{ networks.ingress.subnets.server }}"
           exclude: [ "oectvm" ]
     desktop:
       role: "internal"
