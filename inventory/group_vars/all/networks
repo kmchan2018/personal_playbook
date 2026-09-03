@@ -39,7 +39,6 @@ networks:
   cluster:
     network: "10.87.0.0/16"
     netmask: "255.255.0.0"
-    vxlanid: 41
     subnets:
       oectvm: "10.87.1.0/24"
       server: "10.87.3.0/24"
@@ -50,7 +49,6 @@ networks:
   coredns:
     network: "10.86.0.0/16"
     netmask: "255.255.0.0"
-    vxlanid: 42
     subnets:
       servers: "10.86.0.0/24"
       oectvm: "10.86.1.0/24"
@@ -62,7 +60,6 @@ networks:
   mosquitto:
     network: "10.85.0.0/16"
     netmask: "255.255.0.0"
-    vxlanid: 43
     subnets:
       servers: "10.85.0.0/24"
       oectvm: "10.85.1.0/24"
@@ -74,7 +71,6 @@ networks:
   postgresql:
     network: "10.84.0.0/16"
     netmask: "255.255.0.0"
-    vxlanid: 44
     subnets:
       servers: "10.84.0.0/24"
       oectvm: "10.84.1.0/24"
@@ -86,7 +82,6 @@ networks:
   llama_cpp:
     network: "10.83.0.0/16"
     netmask: "255.255.0.0"
-    vxlanid: 45
     subnets:
       servers: "10.83.0.0/24"
       oectvm: "10.83.1.0/24"

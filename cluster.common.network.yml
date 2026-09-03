@@ -1,0 +1,136 @@
+
+
+- name: "Include Dependent Playbook cluster.common.directory.yml"
+  import_playbook: "cluster.common.directory.yml"
+  tags: [ "dependencies" ]
+
+
+- name: "Setup Cluster Network"
+  hosts: "cluster"
+  become: true
+  become_user: "root"
+
+  tasks:
+
+    - name: "Setup Cluster Network: Load Common Secrets"
+      ansible.builtin.include_vars:
+        file: "secrets/cluster.vault"
+
+    - name: "Setup Cluster Network: Create Required Directory"
+      ansible.builtin.file:
+        dest: "/etc/cluster/network"
+        state: "directory"
+        owner: "root"
+        group: "root"
+        mode: "0700"
+
+    - name: "Setup Cluster Network: Create Bridge Service"
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/cluster-network-bridge.service"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Setup Cluster Network Bridge
+          After=network.target
+
+          [Service]
+          Type=oneshot
+          EnvironmentFile=/etc/cluster/network/common.env
+          ExecStart=ip link add name clusterB mtu ${MTU} type bridge vlan_filtering 1
+          ExecStart=ip link add name clusterD mtu ${MTU} type dummy
+          ExecStart=ip link set dev clusterD master clusterB
+          ExecStart=ip link set dev clusterD up
+          ExecStart=ip link set dev clusterB up
+          ExecStopPost=-ip link del clusterD
+          ExecStopPost=-ip link del clusterB
+          RemainAfterExit=true
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: "Setup Cluster Network: Create Tunnel Service Template"
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/cluster-network-tunnel@.service"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |
+          {%- set local = networks[cluster_network_underlay | mandatory].devices[inventory_hostname] -%}
+          {%- set greopt = "noseq nocsum encap none" -%}
+          [Unit]
+          Description=Setup Cluster Network Tunnel to Host %i
+          Requires=cluster-network-bridge.service
+          After=network.target
+
+          [Service]
+          Type=oneshot
+          EnvironmentFile=/etc/cluster/network/common.env
+          EnvironmentFile=/etc/cluster/network/tunnel.%i.env
+          ExecStart=ip link add name clusterS${PEER} type gretap local {{ local }} remote ${REMOTE} key ${ID} {{ greopt }}
+          ExecStart=ip link set dev clusterS${PEER} master clusterB
+          ExecStart=bridge link set dev clusterS${PEER} isolated on
+          ExecStart=bridge vlan add dev clusterS${PEER} vid 2-4094
+          ExecStart=ip link set dev clusterS${PEER} up
+          ExecStart=ip link set dev clusterB up
+          ExecStopPost=-ip link del clusterS${PEER}
+          RemainAfterExit=yes
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: "Setup Cluster Network: Create Bridge Service Configuration File"
+      ansible.builtin.copy:
+        dest: "/etc/cluster/network/common.env"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |
+          MTU={{ cluster_network_bridge_mtu | default(1400) }}
+
+    - name: "Setup Cluster Network: Create Tunnel Service Configuration Files"
+      ansible.builtin.copy:
+        dest: "/etc/cluster/network/tunnel.{{ item }}.env"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |
+          {%- set selfid = cluster_host_id | mandatory | int -%}
+          {%- set peerid = hostvars[item].cluster_host_id | mandatory | int -%}
+          {%- set tunnelid = ((selfid + peerid) * (selfid + peerid + 1) / 2) | int + ([ selfid, peerid ] | min) -%}
+          ID={{ tunnelid + cluster_network_tunnel_base | default(1337) }}
+          PEER={{ peerid }}
+          REMOTE={{ networks[cluster_network_underlay].devices[item] }}
+      loop: "{{ groups['cluster'] | reject('equalto', inventory_hostname) | list }}"
+
+    - name: "Setup Cluster Network: Enable Bridge Service"
+      ansible.builtin.systemd_service:
+        name: "cluster-network-bridge.service"
+        enabled: true
+        daemon_reload: true
+
+    - name: "Setup Cluster Network: Enable Tunnel Services"
+      ansible.builtin.systemd_service:
+        name: "cluster-network-tunnel@{{ item }}.service"
+        enabled: true
+        daemon_reload: true
+      loop: "{{ groups['cluster'] | reject('equalto', inventory_hostname) | list }}"
+
+    - name: "Setup Cluster Network: Configure Network Manager to Ignore Cluster Interfaces"
+      ansible.builtin.copy:
+        dest: "/etc/NetworkManager/conf.d/cluster.conf"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |
+          [keyfile]
+          unmanaged-devices=          {#- same-line -#}
+            interface-name:clusterB;  {#- same-line -#}
+            interface-name:clusterD;  {#- same-line -#}
+            interface-name:clusterT*; {#- same-line -#}
+            interface-name:clusterS*; {#- same-line -#}
+            interface-name:clusterN*; {#- same-line -#}
+            interface-name:clusterI*
+
+

@@ -1,5 +1,6 @@
 
 
 - import_playbook: "cluster.common.directory.yml"
+- import_playbook: "cluster.common.network.yml"
 
 

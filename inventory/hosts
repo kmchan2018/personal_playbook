@@ -2,6 +2,6 @@
 desktop
 
 [cluster]
-oectvm
-server
+oectvm cluster_host_id=1
+server cluster_host_id=3
 
