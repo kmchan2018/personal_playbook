@@ -13,6 +13,13 @@ cluster_network_ingress_networks: [ 'home' ]
 cluster_network_ingress_zones: [ 'home', 'internal', 'public', 'work' ]
 cluster_network_bridge_mtu: 1374
 
+cluster_network_bridge_vlans:
+  cluster: 87
+  coredns: 86
+  llama_cpp: 83
+  mosquitto: 85
+  postgresql: 84
+
 
 cluster_public_domains:
   - "kmchan.chickenkiller.com"

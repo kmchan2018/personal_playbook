@@ -1,9 +1,25 @@
 
 
+- name: "Include Dependent Playbook cluster.common.network.yml"
+  import_playbook: "cluster.common.network.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Setup PostgreSQL Network"
   hosts: "cluster"
   become: true
   become_user: "root"
+
+  vars:
+
+    network: "postgresql"
+    vlanid: "{{ cluster_network_bridge_vlans[network] | mandatory }}"
+    subnet: "{{ networks[network].network }}"
+    prefix: "{{ networks[network].network | ansible.utils.ipaddr('prefix') }}"
+    gateway: "{{ networks[network].devices[inventory_hostname] }}"
+    servers: "{{ networks[network].subnets.servers }}"
+    interface: "clusterN{{ vlanid }}"
+    firewall: "podman-{{ network }}"
 
   tasks:
 
@@ -14,72 +30,46 @@
         driver: "bridge"
         internal: true
         ipam_driver: "host-local"
-        subnet: "{{ networks.postgresql.network }}"
-        gateway: "{{ networks.postgresql.devices[inventory_hostname] }}"
+        subnet: "{{ subnet }}"
+        gateway: "{{ gateway }}"
         disable_dns: true
         ip_range: >-
-          {%- set subnet = networks.postgresql.subnets[inventory_hostname] -%}
+          {%- set subnet = networks[network].subnets[inventory_hostname] -%}
           {{- subnet | ansible.utils.nthhost(3) -}}-{{- subnet | ansible.utils.nthhost(-2) -}}
         quadlet_options:
-          - "Options=com.docker.network.bridge.name=postgresql"
+          - "Options=com.docker.network.bridge.name={{ interface }}"
           - "Options=isolate=true"
           - "Options=mode=unmanaged"
           - |-
-              {%- set basename = 'postgresql' -%}
-              {%- set vxlanid = networks.postgresql.vxlanid -%}
-              {%- set vxlanip = networks.private.devices[inventory_hostname] -%}
-              {%- set network = networks.postgresql.network -%}
-              {%- set prefix = networks.postgresql.network | ansible.utils.ipaddr('prefix') -%}
-              {%- set address = networks.postgresql.devices[inventory_hostname] -%}
-              {%- set servers = networks.postgresql.subnets.servers -%}
+              [Unit]
+              Requires=cluster-network-bridge.service
+          - |-
               [Service]
-              ExecStartPre=ip link add {{ basename }} type bridge
-              ExecStartPre=ip link add {{ basename }}X type bridge stp_state 1
-              ExecStartPre=ip link add {{ basename }}U type veth peer name {{ basename }}D
-              {% for peer in groups.cluster if peer != inventory_hostname %}
-              ExecStartPre=ip link add {{ basename }}{{
-                networks.private.devices[peer] | ansible.builtin.split('.') | last
-                }} type vxlan id {{ vxlanid }} local {{ vxlanip }} remote {{
-                networks.private.devices[peer]
-                }} dstport 4789
-              {% endfor %}
-              ExecStartPre=ip link set {{ basename }}D master {{ basename }}
-              ExecStartPre=ip link set {{ basename }}U master {{ basename }}X
-              {% for peer in groups.cluster if peer != inventory_hostname %}
-              ExecStartPre=ip link set {{ basename }}{{
-                networks.private.devices[peer] | ansible.builtin.split('.') | last
-                }} master {{ basename }}X
-              {% endfor %}
-              ExecStartPre=ip link set {{ basename }} up
-              ExecStartPre=ip link set {{ basename }}X up
-              ExecStartPre=ip link set {{ basename }}U up
-              ExecStartPre=ip link set {{ basename }}D up
-              {% for peer in groups.cluster if peer != inventory_hostname %}
-              ExecStartPre=ip link set {{ basename }}{{
-                networks.private.devices[peer] | ansible.builtin.split('.') | last
-                }} up
-              {% endfor %}
-              ExecStartPost=ip addr add {{ address }}/{{ prefix }} dev {{ basename }}
-              ExecStartPost=nft add table bridge podman-{{ basename }}
-              ExecStartPost=nft add chain bridge podman-{{ basename }} main '{ type filter hook forward priority filter; }'
-              ExecStartPost=nft add rule bridge podman-{{ basename }} main meta ibrname ne {{ basename }} accept
-              ExecStartPost=nft add rule bridge podman-{{ basename }} main meta protocol ne ip accept
-              ExecStartPost=nft add rule bridge podman-{{ basename }} main icmp type echo-reply accept
-              ExecStartPost=nft add rule bridge podman-{{ basename }} main icmp type echo-request accept
-              ExecStartPost=nft add rule bridge podman-{{ basename }} main icmp type destination-unreachable accept
-              ExecStartPost=nft add rule bridge podman-{{ basename }} main ip saddr {{ servers }} accept
-              ExecStartPost=nft add rule bridge podman-{{ basename }} main ip daddr {{ servers }} accept
-              ExecStartPost=nft add rule bridge podman-{{ basename }} main drop
-              ExecStopPost=nft delete table bridge podman-{{ basename }}
-              ExecStopPost=ip addr del {{ address }}/{{ prefix }} dev {{ basename }}
-              {% for peer in groups.cluster if peer != inventory_hostname %}
-              ExecStopPost=ip link del {{ basename }}{{
-                networks.private.devices[peer] | ansible.builtin.split('.') | last
-                }}
-              {% endfor %}
-              ExecStopPost=ip link del {{ basename }}U
-              ExecStopPost=ip link del {{ basename }}X
-              ExecStopPost=ip link del {{ basename }}
+              EnvironmentFile=/etc/cluster/network/common.env
+              ExecStartPre=ip link add name {{ interface }} mtu ${MTU} type bridge
+              ExecStartPre=ip link add name {{ interface }}u type veth peer name {{ interface }}d
+              ExecStartPre=ip link set dev {{ interface }}u mtu ${MTU} master {{ interface }}
+              ExecStartPre=ip link set dev {{ interface }}d mtu ${MTU} master clusterB
+              ExecStartPre=bridge vlan del dev {{ interface }}d vid 1 pvid untagged
+              ExecStartPre=bridge vlan add dev {{ interface }}d vid {{ vlanid }} pvid untagged
+              ExecStartPre=ip link set dev {{ interface }}u up
+              ExecStartPre=ip link set dev {{ interface }}d up
+              ExecStartPre=ip link set dev {{ interface }} up
+              ExecStartPost=ip addr add {{ gateway }}/{{ prefix }} dev {{ interface }}
+              ExecStartPost=nft add table bridge {{ firewall }}
+              ExecStartPost=nft add chain bridge {{ firewall }} main '{ type filter hook forward priority filter; }'
+              ExecStartPost=nft add rule bridge {{ firewall }} main meta ibrname ne {{ interface }} accept
+              ExecStartPost=nft add rule bridge {{ firewall }} main meta protocol ne ip accept
+              ExecStartPost=nft add rule bridge {{ firewall }} main icmp type echo-reply accept
+              ExecStartPost=nft add rule bridge {{ firewall }} main icmp type echo-request accept
+              ExecStartPost=nft add rule bridge {{ firewall }} main icmp type destination-unreachable accept
+              ExecStartPost=nft add rule bridge {{ firewall }} main ip saddr {{ servers }} accept
+              ExecStartPost=nft add rule bridge {{ firewall }} main ip daddr {{ servers }} accept
+              ExecStartPost=nft add rule bridge {{ firewall }} main drop
+              ExecStopPost=-nft delete table bridge {{ firewall }}
+              ExecStopPost=-ip addr del {{ gateway }}/{{ prefix }} dev {{ interface }}
+              ExecStopPost=-ip link del {{ interface }}u
+              ExecStopPost=-ip link del {{ interface }}
           - |-
               [Install]
               WantedBy=multi-user.target
@@ -87,19 +77,9 @@
     - name: "Setup PostgreSQL Network: Assign PostgreSQL Network to Firewalld Block Zone"
       ansible.posix.firewalld:
         zone: "block"
-        interface: "postgresql"
+        interface: "{{ interface }}"
         immediate: true
         permanent: true
         state: "enabled"
-
-    - name: "Setup PostgreSQL Network: Configure Network Manager to Ignore PostgreSQL Network"
-      ansible.builtin.copy:
-        dest: "/etc/NetworkManager/conf.d/postgresql.conf"
-        owner: "root"
-        group: "root"
-        mode: "0644"
-        content: |
-          [keyfile]
-          unmanaged-devices+=interface-name:postgresql*
 
 
