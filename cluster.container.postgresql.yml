@@ -1,5 +1,10 @@
 
 
+- name: "Include Dependent Playbook cluster.common.directory.yml"
+  import_playbook: "cluster.common.directory.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Include Dependent Playbook cluster.network.ingress.yml"
   import_playbook: "cluster.network.ingress.yml"
   tags: [ "dependencies" ]
@@ -40,7 +45,7 @@
 
     - name: "Setup PostgreSQL Service: Find Existing Data Directory"
       ansible.builtin.stat:
-        path: "/srv/postgresql"
+        path: "/srv/cluster/postgresql"
       register: "cluster_container_postgresql_status"
 
     - name: "Setup PostgreSQL Service: Pull Docker Image"
@@ -86,7 +91,7 @@
     - name: "Setup PostgreSQL Service: Check Data Directory Ownership Issue"
       ansible.builtin.fail:
         msg: >-
-          Data directory /srv/postgresql exists but has broken ownership.
+          Data directory /srv/cluster/postgresql exists but has broken ownership.
           It should be owned by postgres:postgres [
           {{ cluster_container_postgresql_user.uid }}:
           {{ cluster_container_postgresql_group.gid }}
@@ -109,7 +114,7 @@
 
     - name: "Setup PostgreSQL Service: Create Data Directory"
       ansible.builtin.file:
-        dest: "/srv/postgresql/{{ cluster_container_postgresql_image_tag }}"
+        dest: "/srv/cluster/postgresql/{{ cluster_container_postgresql_image_tag }}"
         state: "directory"
         owner: "postgres"
         group: "postgres"
@@ -169,7 +174,7 @@
         timezone: "{{ cluster_timezone }}"
         capabilities: [ "CAP_NET_BIND_SERVICE" ]
         volumes:
-          - "/srv/postgresql/{{ cluster_container_postgresql_image_tag }}:/var/lib/postgresql/data:rw,nodev,noexec,nosuid,z"
+          - "/srv/cluster/postgresql/{{ cluster_container_postgresql_image_tag }}:/var/lib/postgresql/data:rw,nodev,noexec,nosuid,z"
         secrets:
           - "postgresql-admin-password,type=mount"
         network:

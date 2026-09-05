@@ -1,5 +1,10 @@
 
 
+- name: "Include Dependent Playbook cluster.common.directory.yml"
+  import_playbook: "cluster.common.directory.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Include Dependent Playbook cluster.network.ingress.yml"
   import_playbook: "cluster.network.ingress.yml"
   tags: [ "dependencies" ]
@@ -35,7 +40,7 @@
 
     - name: "Setup Zigbee2MQTT Service: Find Existing Data Directory"
       ansible.builtin.stat:
-        path: "/srv/zigbee2mqtt"
+        path: "/srv/cluster/zigbee2mqtt"
       register: "cluster_container_zigbee2mqtt_status"
 
     - name: "Setup Zigbee2MQTT Service: Pull Docker Image"
@@ -89,7 +94,7 @@
     - name: "Setup Zigbee2MQTT Service: Check Data Directory Ownership Issue"
       ansible.builtin.fail:
         msg: >-
-          Data directory /srv/zigbee2mqtt exists but has broken ownership.
+          Data directory /srv/cluster/zigbee2mqtt exists but has broken ownership.
           It should be owned by zigbee2mqtt:zigbee2mqtt (
           {{ cluster_container_zigbee2mqtt_user.uid }}:
           {{ cluster_container_zigbee2mqtt_group.gid }}
@@ -112,7 +117,7 @@
 
     - name: "Setup Zigbee2MQTT Service: Create Data Directory"
       ansible.builtin.file:
-        dest: "/srv/zigbee2mqtt"
+        dest: "/srv/cluster/zigbee2mqtt"
         state: "directory"
         owner: "zigbee2mqtt"
         group: "zigbee2mqtt"
@@ -136,7 +141,7 @@
         timezone: "{{ cluster_timezone }}"
         capabilities: [ "CAP_NET_BIND_SERVICE" ]
         volumes:
-          - "/srv/zigbee2mqtt:/app/data:rw,nodev,noexec,nosuid,z"
+          - "/srv/cluster/zigbee2mqtt:/app/data:rw,nodev,noexec,nosuid,z"
           - "{{ cluster_container_zigbee2mqtt_device | mandatory }}:/dev/ttyUSB0:rw,z"
         network:
           - "unrestricted.network"

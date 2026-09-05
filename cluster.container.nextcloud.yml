@@ -1,5 +1,10 @@
 
 
+- name: "Include Dependent Playbook cluster.common.directory.yml"
+  import_playbook: "cluster.common.directory.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Include Dependent Playbook cluster.network.ingress.yml"
   import_playbook: "cluster.network.ingress.yml"
   tags: [ "dependencies" ]
@@ -77,7 +82,7 @@
 
     - name: "Setup Nextcloud Service: Find Existing Data Directory"
       ansible.builtin.stat:
-        path: "/srv/nextcloud"
+        path: "/srv/cluster/nextcloud"
       register: "cluster_container_nextcloud_status"
 
     - name: "Setup Nextcloud Service: Pull Docker Image"
@@ -127,7 +132,7 @@
     - name: "Setup Nextcloud Service: Check Data Directory Ownership Issue"
       ansible.builtin.fail:
         msg: >-
-          Data directory /srv/nextcloud exists but has broken ownership.
+          Data directory /srv/cluster/nextcloud exists but has broken ownership.
           It should be owned by nextcloud:nextcloud (
           {{ cluster_container_nextcloud_user.uid }}:
           {{ cluster_container_nextcloud_group.gid }}
@@ -150,7 +155,7 @@
 
     - name: "Setup Nextcloud Service: Create Configuration Directory"
       ansible.builtin.file:
-        dest: "/etc/nextcloud"
+        dest: "/etc/cluster/nextcloud"
         state: "directory"
         owner: "nextcloud"
         group: "nextcloud"
@@ -164,9 +169,9 @@
         group: "nextcloud"
         mode: "0755"
       loop:
-        - "/srv/nextcloud"
-        - "/srv/nextcloud/html"
-        - "/var/lib/nextcloud"
+        - "/srv/cluster/nextcloud"
+        - "/srv/cluster/nextcloud/html"
+        - "/var/lib/cluster/nextcloud"
 
     - name: "Setup Nextcloud Service: Create Private Data Directory"
       ansible.builtin.file:
@@ -176,12 +181,12 @@
         group: "nextcloud"
         mode: "0750"
       loop:
-        - "/srv/nextcloud/data"
-        - "/var/lib/nextcloud/redis"
+        - "/srv/cluster/nextcloud/data"
+        - "/var/lib/cluster/nextcloud/redis"
 
     - name: "Setup Nextcloud Service: Create Configuration File"
       ansible.builtin.copy:
-        dest: "/etc/nextcloud/config.json"
+        dest: "/etc/cluster/nextcloud/config.json"
         owner: "nextcloud"
         group: "nextcloud"
         mode: "0600"
@@ -189,7 +194,7 @@
 
     - name: "Setup Nextcloud Service: Create Hook Script"
       ansible.builtin.copy:
-        dest: "/etc/nextcloud/hook"
+        dest: "/etc/cluster/nextcloud/hook"
         owner: "nextcloud"
         group: "nextcloud"
         mode: "0755"
@@ -242,7 +247,7 @@
         gidmap: [ "0:65534:1", "{{ cluster_container_nextcloud_group.gid }}:{{ cluster_container_nextcloud_group.gid }}:1" ]
         memory: "{{ 1 * 2**30 }}"
         timezone: "{{ cluster_timezone }}"
-        volumes: [ "/var/lib/nextcloud/redis:/data:rw,nodev,noexec,nosuid,z" ]
+        volumes: [ "/var/lib/cluster/nextcloud/redis:/data:rw,nodev,noexec,nosuid,z" ]
         network: [ "nextcloud.network" ]
         env:
           TZ: "{{ cluster_timezone }}"
@@ -262,10 +267,10 @@
         timezone: "{{ cluster_timezone }}"
         capabilities: [ "CAP_NET_BIND_SERVICE" ]
         volumes:
-          - "/etc/nextcloud:/etc/nextcloud:ro,nodev,noexec,nosuid,z"
-          - "/etc/nextcloud/hook:/docker-entrypoint-hooks.d/before-starting/01-hook.sh:ro,nodev,nosuid,z"
-          - "/srv/nextcloud/html:/var/www/html:rw,nodev,nosuid,z"
-          - "/srv/nextcloud/data:/var/www/data:rw,nodev,noexec,nosuid,z"
+          - "/etc/cluster/nextcloud:/etc/nextcloud:ro,nodev,noexec,nosuid,z"
+          - "/etc/cluster/nextcloud/hook:/docker-entrypoint-hooks.d/before-starting/01-hook.sh:ro,nodev,nosuid,z"
+          - "/srv/cluster/nextcloud/html:/var/www/html:rw,nodev,nosuid,z"
+          - "/srv/cluster/nextcloud/data:/var/www/data:rw,nodev,noexec,nosuid,z"
         secrets:
           - "nextcloud-database-password,type=mount"
           - "nextcloud-admin-password,type=mount"

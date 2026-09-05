@@ -1,5 +1,10 @@
 
 
+- name: "Include Dependent Playbook cluster.common.directory.yml"
+  import_playbook: "cluster.common.directory.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Include Dependent Playbook cluster.network.ingress.yml"
   import_playbook: "cluster.network.ingress.yml"
   tags: [ "dependencies" ]
@@ -57,7 +62,7 @@
 
     - name: "Setup n8n Service: Find Existing Data Directory"
       ansible.builtin.stat:
-        path: "/srv/n8n"
+        path: "/srv/cluster/n8n"
       register: "cluster_container_n8n_status"
 
     - name: "Setup n8n Service: Pull Docker Image"
@@ -111,7 +116,7 @@
     - name: "Setup n8n Service: Check Data Directory Ownership Issue"
       ansible.builtin.fail:
         msg: >-
-          Data directory /srv/n8n exists but has broken ownership.
+          Data directory /srv/cluster/n8n exists but has broken ownership.
           It should be owned by n8n:n8n (
           {{ cluster_container_n8n_user.uid }}:
           {{ cluster_container_n8n_group.gid }}
@@ -140,8 +145,8 @@
         group: "n8n"
         mode: "0755"
       loop:
-        - "/srv/n8n"
-        - "/var/lib/n8n"
+        - "/srv/cluster/n8n"
+        - "/var/lib/cluster/n8n"
 
     - name: "Setup n8n Service: Create Private Data Directory"
       ansible.builtin.file:
@@ -151,8 +156,8 @@
         group: "n8n"
         mode: "0750"
       loop:
-        - "/srv/n8n/data"
-        - "/var/lib/n8n/redis"
+        - "/srv/cluster/n8n/data"
+        - "/var/lib/cluster/n8n/redis"
 
     - name: "Setup n8n Service: Create Podman Secrets"
       containers.podman.podman_secret:
@@ -190,7 +195,7 @@
         gidmap: [ "0:65534:1", "{{ cluster_container_n8n_group.gid }}:{{ cluster_container_n8n_group.gid }}:1" ]
         memory: "{{ 1 * 2**30 }}"
         timezone: "{{ cluster_timezone }}"
-        volumes: [ "/var/lib/n8n/redis:/data:rw,nodev,noexec,nosuid,z" ]
+        volumes: [ "/var/lib/cluster/n8n/redis:/data:rw,nodev,noexec,nosuid,z" ]
         network: [ "n8n.network" ]
         env:
           TZ: "{{ cluster_timezone }}"
@@ -252,7 +257,7 @@
         timezone: "{{ cluster_timezone }}"
         capabilities: [ "CAP_NET_BIND_SERVICE" ]
         volumes:
-          - "/srv/n8n/data:/home/node/.n8n:rw,nodev,nosuid,z"
+          - "/srv/cluster/n8n/data:/home/node/.n8n:rw,nodev,nosuid,z"
         secrets:
           - "n8n-database-password,type=mount"
           - "n8n-runner-auth-token,type=mount"

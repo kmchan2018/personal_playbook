@@ -1,5 +1,10 @@
 
 
+- name: "Include Dependent Playbook cluster.common.directory.yml"
+  import_playbook: "cluster.common.directory.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Setup Certbot Service"
   hosts: "oectvm"
   become: true
@@ -43,13 +48,13 @@
         group: "certbot"
         mode: "0770"
       loop:
-        - "/srv/certbot"
-        - "/var/lib/certbot"
-        - "/var/log/certbot"
+        - "/srv/cluster/certbot"
+        - "/var/lib/cluster/certbot"
+        - "/var/log/cluster/certbot"
 
     - name: "Setup Certbot Service: Install Configuration File"
       ansible.builtin.copy:
-        dest: "/srv/certbot/cli.ini"
+        dest: "/srv/cluster/certbot/cli.ini"
         owner: "certbot"
         group: "certbot"
         mode: "0664"
@@ -62,7 +67,7 @@
 
     - name: "Setup Certbot Service: Install Helper Script"
       ansible.builtin.copy:
-        dest: "/usr/local/bin/certbot"
+        dest: "/usr/local/bin/cluster-certbot"
         owner: "root"
         group: "root"
         mode: "0755"
@@ -72,9 +77,9 @@
             --user {{ cluster_container_certbot_user.uid }}:{{ cluster_container_certbot_group.gid }} \
             --uidmap 0:65534:1 --uidmap {{ cluster_container_certbot_user.uid }}:{{ cluster_container_certbot_user.uid }}:1 \
             --gidmap 0:65534:1 --gidmap {{ cluster_container_certbot_group.gid }}:{{ cluster_container_certbot_group.gid }}:1 \
-            --volume /srv/certbot:/etc/letsencrypt:rw,z \
-            --volume /var/lib/certbot:/var/lib/letsencrypt:rw,z \
-            --volume /var/log/certbot:/var/log/letsencrypt:rw,z \
+            --volume /srv/cluster/certbot:/etc/letsencrypt:rw,z \
+            --volume /var/lib/cluster/certbot:/var/lib/letsencrypt:rw,z \
+            --volume /var/log/cluster/certbot:/var/log/letsencrypt:rw,z \
             --network systemd-unrestricted \
             --publish 19000:19000 \
             --tz {{ cluster_timezone }} \
@@ -95,9 +100,9 @@
         timezone: "{{ cluster_timezone }}"
         umask: "0002"
         volumes:
-          - "/srv/certbot:/etc/letsencrypt:rw,z"
-          - "/var/lib/certbot:/var/lib/letsencrypt:rw,z"
-          - "/var/log/certbot:/var/log/letsencrypt:rw,z"
+          - "/srv/cluster/certbot:/etc/letsencrypt:rw,z"
+          - "/var/lib/cluster/certbot:/var/lib/letsencrypt:rw,z"
+          - "/var/log/cluster/certbot:/var/log/letsencrypt:rw,z"
         network:
           - "unrestricted.network"
         ports:

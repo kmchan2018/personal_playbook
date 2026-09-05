@@ -1,5 +1,10 @@
 
 
+- name: "Include Dependent Playbook cluster.common.directory.yml"
+  import_playbook: "cluster.common.directory.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Include Dependent Playbook cluster.network.ingress.yml"
   import_playbook: "cluster.network.ingress.yml"
   tags: [ "dependencies" ]
@@ -62,7 +67,7 @@
 
     - name: "Setup Open WebUI Service: Create Data Directory"
       ansible.builtin.file:
-        dest: "/srv/open_webui"
+        dest: "/srv/cluster/open_webui"
         state: "directory"
         owner: "open_webui"
         group: "open_webui"
@@ -79,7 +84,7 @@
         timezone: "{{ cluster_timezone }}"
         capabilities: [ "CAP_NET_BIND_SERVICE" ]
         volumes:
-          - "/srv/open_webui:/app/backend/data:rw,z"
+          - "/srv/cluster/open_webui:/app/backend/data:rw,z"
         network:
           - "unrestricted.network"
           - "ingress.network:ip={{ address }}"

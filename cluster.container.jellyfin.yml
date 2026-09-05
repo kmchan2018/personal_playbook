@@ -1,5 +1,10 @@
 
 
+- name: "Include Dependent Playbook cluster.common.directory.yml"
+  import_playbook: "cluster.common.directory.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Include Dependent Playbook cluster.network.ingress.yml"
   import_playbook: "cluster.network.ingress.yml"
   tags: [ "dependencies" ]
@@ -33,7 +38,7 @@
 
     - name: "Setup Jellyfin Service: Find Existing Data Directory"
       ansible.builtin.stat:
-        path: "/srv/jellyfin"
+        path: "/srv/cluster/jellyfin"
       register: "cluster_container_jellyfin_status"
 
     - name: "Setup Jellyfin Service: Pull Docker Image"
@@ -79,7 +84,7 @@
     - name: "Setup Jellyfin Service: Check Data Directory Ownership Issue"
       ansible.builtin.fail:
         msg: >-
-          Data directory /srv/jellyfin exists but has broken ownership.
+          Data directory /srv/cluster/jellyfin exists but has broken ownership.
           It should be owned by jellyfin:jellyfin (
           {{ cluster_container_jellyfin_user.uid }}:
           {{ cluster_container_jellyfin_group.gid }}
@@ -102,27 +107,19 @@
 
     - name: "Setup Jellyfin Service: Create Data Directory"
       ansible.builtin.file:
-        dest: "/srv/jellyfin"
+        dest: "{{ item }}"
         state: "directory"
         owner: "jellyfin"
         group: "jellyfin"
         mode: "0755"
       loop:
-        - "/srv/jellyfin"
-        - "/srv/jellyfin/config"
-        - "/srv/jellyfin/cache"
-
-    - name: "Setup Jellyfin Service: Create SELinux Directory"
-      ansible.builtin.file:
-        dest: "/etc/selinux/local"
-        state: "directory"
-        owner: "root"
-        group: "root"
-        mode: "0755"
+        - "/srv/cluster/jellyfin"
+        - "/srv/cluster/jellyfin/config"
+        - "/srv/cluster/jellyfin/cache"
 
     - name: "Setup Jellyfin Service: Copy SELinux Policy Module"
       ansible.builtin.copy:
-        dest: "/etc/selinux/local/jellyfin.cil"
+        dest: "/etc/cluster/selinux/jellyfin.cil"
         owner: "root"
         group: "root"
         mode: "0755"
@@ -154,7 +151,7 @@
 
 #    - name: "Setup Jellyfin Service: Install SELinux Policy Modules"
 #      ansible.builtin.command:
-#        cmd: "semodule -i /usr/share/udica/templates/base_container.cil /etc/selinux/local/jellyfin.cil"
+#        cmd: "semodule -i /usr/share/udica/templates/base_container.cil /etc/cluster/selinux/jellyfin.cil"
 
     - name: "Setup Jellyfin Service: Create Container Quadlet"
       containers.podman.podman_container:
@@ -172,8 +169,8 @@
           - "nvidia.com/gpu=all"
           - "/dev/dri:/dev/dri"
         volumes:
-          - "/srv/jellyfin/config:/config:rw,nodev,nosuid,z"
-          - "/srv/jellyfin/cache:/cache:rw,nodev,noexec,nosuid,z"
+          - "/srv/cluster/jellyfin/config:/config:rw,nodev,nosuid,z"
+          - "/srv/cluster/jellyfin/cache:/cache:rw,nodev,noexec,nosuid,z"
           - "/home:/data/home:ro,nodev,noexec,nosuid,rslave"
           - "/mnt/data:/data/volumes:ro,nodev,noexec,nosuid,rslave"
         network:

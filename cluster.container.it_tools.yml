@@ -1,5 +1,10 @@
 
 
+- name: "Include Dependent Playbook cluster.common.directory.yml"
+  import_playbook: "cluster.common.directory.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Include Dependent Playbook cluster.network.ingress.yml"
   import_playbook: "cluster.network.ingress.yml"
   tags: [ "dependencies" ]
@@ -58,10 +63,10 @@
         group: "it_tools"
         mode: "0755"
       loop:
-        - "/var/lib/it_tools"
-        - "/var/lib/it_tools/nginx"
-        - "/var/lib/it_tools/nginx/cache"
-        - "/var/lib/it_tools/nginx/run"
+        - "/var/lib/cluster/it_tools"
+        - "/var/lib/cluster/it_tools/nginx"
+        - "/var/lib/cluster/it_tools/nginx/cache"
+        - "/var/lib/cluster/it_tools/nginx/run"
 
     - name: "Setup IT-Tools Service: Create Container Quadlet"
       containers.podman.podman_container:
@@ -75,8 +80,8 @@
         timezone: "{{ cluster_timezone }}"
         capabilities: [ "CAP_NET_BIND_SERVICE" ]
         volumes:
-          - "/var/lib/it_tools/nginx/cache:/var/cache/nginx:rw,nodev,noexec,nosuid,z"
-          - "/var/lib/it_tools/nginx/run:/var/run:rw,nodev,noexec,nosuid,z"
+          - "/var/lib/cluster/it_tools/nginx/cache:/var/cache/nginx:rw,nodev,noexec,nosuid,z"
+          - "/var/lib/cluster/it_tools/nginx/run:/var/run:rw,nodev,noexec,nosuid,z"
         network:
           - "public-server.network"
           - "ingress.network:ip={{ address }}"

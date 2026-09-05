@@ -1,5 +1,10 @@
 
 
+- name: "Include Dependent Playbook cluster.common.directory.yml"
+  import_playbook: "cluster.common.directory.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Setup GLAuth Service"
   hosts: "cluster"
   become: true
@@ -46,7 +51,7 @@
 
     - name: "Setup GLAuth Service: Create Configuration Directory"
       ansible.builtin.file:
-        dest: "/etc/glauth"
+        dest: "/etc/cluster/glauth"
         state: "directory"
         owner: "glauth"
         group: "glauth"
@@ -54,7 +59,7 @@
 
     - name: "Setup GLAuth Service: Install Configuration File"
       ansible.builtin.copy:
-        dest: "/etc/glauth/config.cfg"
+        dest: "/etc/cluster/glauth/config.cfg"
         owner: "glauth"
         group: "glauth"
         mode: "0600"
@@ -163,7 +168,7 @@
         timezone: "{{ cluster_timezone }}"
         capabilities: [ "CAP_NET_BIND_SERVICE" ]
         volumes:
-          - "/etc/glauth:/app/config:ro,nodev,noexec,nosuid,z"
+          - "/etc/cluster/glauth:/app/config:ro,nodev,noexec,nosuid,z"
         network:
           - "glauth.network:alias=ldapserver"
         env:

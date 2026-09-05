@@ -1,5 +1,10 @@
 
 
+- name: "Include Dependent Playbook cluster.common.directory.yml"
+  import_playbook: "cluster.common.directory.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Include Dependent Playbook cluster.network.ingress.yml"
   import_playbook: "cluster.network.ingress.yml"
   tags: [ "dependencies" ]
@@ -41,7 +46,7 @@
 
     - name: "Setup Home Assistant Service: Create Configuration Directory"
       ansible.builtin.file:
-        dest: "/srv/home_assistant"
+        dest: "/srv/cluster/home_assistant"
         state: "directory"
         owner: "root"
         group: "root"
@@ -49,7 +54,7 @@
 
     - name: "Setup Home Assistant Service: Install Authentication Script"
       ansible.builtin.copy:
-        dest: "/srv/home_assistant/authenticate"
+        dest: "/srv/cluster/home_assistant/authenticate"
         owner: "root"
         group: "root"
         mode: "0750"
@@ -107,7 +112,7 @@
         memory: "{{ 2 * 2**30 }}"
         timezone: "{{ cluster_timezone }}"
         volumes:
-          - "/srv/home_assistant:/config:rw,nodev,nosuid,z"
+          - "/srv/cluster/home_assistant:/config:rw,nodev,nosuid,z"
         network:
           - "unrestricted.network"
           - "ingress.network:ip={{ address }}"
