@@ -11,7 +11,8 @@
       ansible.builtin.items2dict(key_name='macaddress', value_name='device'))[interface]
       if interface is defined else omit }}
     method4: "auto"
-    zone: "home"
+    mtu: "{{ networks.home.mtu | default(omit) }}"
+    zone: "{{ networks.home.zone | default(omit) }}"
     autoconnect: true
     state: "present"
 

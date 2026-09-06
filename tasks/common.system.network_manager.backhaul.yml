@@ -18,8 +18,8 @@
       {{- networks.backhaul.devices[inventory_hostname] -}}
       {%- endif -%}
       /{{- networks.backhaul.network | ansible.utils.ipaddr('prefix') -}}
-    mtu: "9000"
-    zone: "internal"
+    mtu: "{{ networks.backhaul.mtu | default(omit) }}"
+    zone: "{{ networks.backhaul.zone | default(omit) }}"
     autoconnect: true
     state: "present"
 

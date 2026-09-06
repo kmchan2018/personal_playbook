@@ -7,6 +7,7 @@ networks:
     network: "192.168.1.0/24"
     netmask: "255.255.255.0"
     gateway: "192.168.1.1"
+    zone: "home"
     devices:
       oectvm: "192.168.1.14"
       server: "192.168.1.10"
@@ -16,6 +17,8 @@ networks:
   backhaul:
     network: "192.168.253.0/24"
     netmask: "255.255.255.0"
+    mtu: 9000
+    zone: "internal"
     devices:
       server: "192.168.253.1"
       desktop: "192.168.253.2"
@@ -23,6 +26,7 @@ networks:
   private:
     network: "192.168.254.0/24"
     netmask: "255.255.255.0"
+    zone: "internal"
     subnets:
       roadwarrior: "192.168.254.128/25"
     devices:

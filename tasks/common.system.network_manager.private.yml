@@ -16,7 +16,8 @@
     wireguard:
       listen-port: 51820
       private-key: "{{ wireguard_keypairs.private[inventory_hostname].private_key }}"
-    zone: "internal"
+    mtu: "{{ networks.private.mtu | default(omit) }}"
+    zone: "{{ networks.private.zone | default(omit) }}"
     autoconnect: true
     state: "present"
 
