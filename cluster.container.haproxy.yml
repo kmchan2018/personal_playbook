@@ -1,0 +1,314 @@
+
+
+- name: "Include Dependent Playbook cluster.common.directory.yml"
+  import_playbook: "cluster.common.directory.yml"
+  tags: [ "dependencies" ]
+
+
+- name: "Setup HAProxy Service"
+  hosts: "cluster"
+  become: true
+  become_user: "root"
+
+  vars:
+
+    cluster_container_haproxy_image_name: "docker.io/library/haproxy"
+    cluster_container_haproxy_image_tag: "3.4"
+
+    cluster_container_haproxy_acmesh_image_name: "ghcr.io/acmesh-official/acme.sh"
+    cluster_container_haproxy_acmesh_image_tag: "latest"
+
+  tasks:
+
+    - name: "Setup HAProxy Service: Load Common Secrets"
+      ansible.builtin.include_vars:
+        file: "secrets/cluster.vault"
+
+    - name: "Setup HAProxy Service: Pull Docker Image"
+      containers.podman.podman_image:
+        name: "{{ cluster_container_haproxy_image_name }}:{{ cluster_container_haproxy_image_tag }}"
+
+    - name: "Setup HAProxy Service: Pull Acme.sh Docker Image"
+      containers.podman.podman_image:
+        name: "{{ cluster_container_haproxy_acmesh_image_name }}:{{ cluster_container_haproxy_acmesh_image_tag }}"
+
+    - name: "Setup HAProxy Service: Create Service Group"
+      ansible.builtin.group:
+        name: "haproxy"
+        state: "present"
+        system: true
+      register: "cluster_container_haproxy_group"
+
+    - name: "Setup HAProxy Service: Create Service Account"
+      ansible.builtin.user:
+        name: "haproxy"
+        state: "present"
+        group: "haproxy"
+        password: "!"
+        system: true
+        home: "/"
+        shell: "/sbin/nologin"
+        comment: "HAProxy Service"
+        create_home: false
+      register: "cluster_container_haproxy_user"
+
+    - name: "Setup HAProxy Service: Create Configuration Directories"
+      ansible.builtin.file:
+        dest: "{{ item.path }}"
+        state: "directory"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "{{ item.mode | default('0755') }}"
+      loop:
+        - { path: "/etc/cluster/haproxy" }
+        - { path: "/etc/cluster/haproxy/certs", mode: "0700" }
+        - { path: "/etc/cluster/haproxy/includes" }
+        - { path: "/etc/cluster/haproxy/local" }
+        - { path: "/etc/cluster/haproxy/local/includes" }
+        - { path: "/etc/cluster/haproxy/private", mode: "0700" }
+        - { path: "/etc/cluster/haproxy/private/acme.sh", mode: "0700" }
+
+    - name: "Setup HAProxy Service: Install Configuration File"
+      ansible.builtin.copy:
+        dest: "/etc/cluster/haproxy/haproxy.cfg"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+        content: |
+          global
+            default-path origin /usr/local/etc/haproxy
+            uid {{ cluster_container_haproxy_user.uid }}
+            gid {{ cluster_container_haproxy_group.gid }}
+            maxconn 4096
+            tune.bufsize 32768
+            tune.lua.bool-sample-conversion normal
+            log stderr format raw local0
+            lua-load-per-thread helper.lua
+            ssl-default-bind-options no-sslv3 no-tlsv10 no-tlsv11
+            ssl-default-bind-ciphers ECDHE-ECDSA-AES128-GCM-SHA256: {#- continue on next line -#}
+              ECDHE-RSA-AES128-GCM-SHA256:                          {#- continue on next line -#}
+              ECDHE-ECDSA-AES256-GCM-SHA384:                        {#- continue on next line -#}
+              ECDHE-RSA-AES256-GCM-SHA384:                          {#- continue on next line -#}
+              DHE-RSA-AES128-GCM-SHA256:                            {#- continue on next line -#}
+              DHE-RSA-AES256-GCM-SHA384
+            ssl-default-bind-ciphersuites TLS_AES_128_GCM_SHA256:   {#- continue on next line -#}
+              TLS_AES_256_GCM_SHA384:                               {#- continue on next line -#}
+              TLS_CHACHA20_POLY1305_SHA256
+            stats socket /var/run/haproxy/admin.sock level admin mode 660
+
+          defaults
+            mode http
+            timeout connect 5s
+            timeout client 60s
+            timeout server 60s
+            timeout tunnel 7200s
+            option forwarded
+            option forwardfor
+
+          frontend unified_frontend
+            bind :80
+            bind :443 ssl crt certs alpn h2,http/1.1
+            bind quic4@:443 ssl crt certs
+
+            http-request set-var(req.host) req.hdr(Host),lower
+
+            http-request del-header Proxy- -m beg
+            http-request del-header X-Forwarded- -m beg
+            http-request del-header X-Real-IP
+            http-request del-header Via
+
+            http-request set-header X-Forwarded-Proto https if { ssl_fc }
+            http-request set-header X-Forwarded-Proto http if !{ ssl_fc }
+            http-request set-header X-Forwarded-Port %[dst_port]
+
+            acl is_alias var(req.host),map_beg(aliases.map) -m found
+            acl is_subdomain var(req.host),map_beg(domains.map) -m found
+            acl is_local_alias var(req.host),map_beg(local/aliases.map) -m found
+            acl is_local_subdomain var(req.host),map_beg(local/domains.map) -m found
+
+            http-request set-var(req.old_prefix) var(req.host),map_beg_key(aliases.map) if is_alias
+            http-request set-var(req.new_prefix) var(req.host),map_beg(aliases.map) if is_alias
+            http-request set-var(req.new_host)   lua.subprefix(req.host,req.old_prefix,req.new_prefix) if is_alias
+            http-request redirect prefix https://%[var(req.new_host)] code 307 if is_alias
+
+            http-request set-var(req.old_prefix) var(req.host),map_beg_key(aliases.map) if is_local_alias
+            http-request set-var(req.new_prefix) var(req.host),map_beg(local/aliases.map) if is_local_alias
+            http-request set-var(req.new_host)   lua.subprefix(req.host,req.old_prefix,req.new_prefix) if is_local_alias
+            http-request redirect prefix https://%[var(req.new_host)] code 307 if is_local_alias
+
+            http-request redirect scheme https code 301 unless { ssl_fc }
+
+            http-response set-header Alt-Svc 'h3=":443"; ma=2592000'
+            http-response del-header Server
+            http-response del-header X-AspNet-Version
+            http-response del-header X-AspNetMvc-Version
+            http-response del-header X-PoweredBy
+            http-response del-header X-Runtime
+            http-response del-header X-Version
+
+            use_backend %[var(req.host),map_beg(domains.map)] if is_subdomain
+            use_backend %[var(req.host),map_beg(local/domains.map)] if is_local_subdomain
+
+    - name: "Setup HAProxy Service: Install Lua Converter File"
+      ansible.builtin.copy:
+        dest: "/etc/cluster/haproxy/helper.lua"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+        content: |
+          core.register_fetches("subprefix", function(txn, input_var, old_prefix_var, new_prefix_var)
+            local input = txn:get_var(input_var)
+            local old_prefix = txn:get_var(old_prefix_var)
+            local new_prefix = txn:get_var(new_prefix_var)
+
+            if input:sub(1, #old_prefix) == old_prefix then
+              return new_prefix .. input:sub(#old_prefix + 1)
+            end
+
+            return input
+          end)
+
+    - name: "Setup HAProxy Service: Install Acme.sh Cron File"
+      ansible.builtin.copy:
+        dest: "/etc/cluster/haproxy/private/acme.sh/crontab"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+        content: |
+          16 4 * * * /acmebin/acme.sh --cron --home /acmebin --config-home /acme.sh
+
+    - name: "Setup HAProxy Service: Touch Map Files"
+      ansible.builtin.command:
+        cmd: "/bin/touch /etc/cluster/haproxy/{{ item }}"
+        creates: "/etc/cluster/haproxy/{{ item }}"
+      loop:
+        - "aliases.map"
+        - "domains.map"
+        - "local/aliases.map"
+        - "local/domains.map"
+
+    - name: "Setup HAProxy Service: Create Container Quadlet"
+      containers.podman.podman_container:
+        name: "haproxy"
+        command: "haproxy -f /usr/local/etc/haproxy/haproxy.cfg -f /usr/local/etc/haproxy/includes -f /usr/local/etc/haproxy/local/includes"
+        state: "quadlet"
+        image: "{{ cluster_container_haproxy_image_name }}:{{ cluster_container_haproxy_image_tag }}"
+        user: "0:0"
+        userns: "host"
+        memory: "{{ 256 * 2**20 }}"
+        timezone: "{{ cluster_timezone }}"
+        volumes:
+          - "/etc/cluster/haproxy:/usr/local/etc/haproxy:ro,z"
+          - "/run/cluster/haproxy:/var/run/haproxy:rw,z"
+        network: "host"
+        env:
+          TZ: "{{ cluster_timezone }}"
+        quadlet_options:
+          - |-
+            [Service]
+            ExecStartPre=install -o haproxy -g haproxy -d /run/cluster/haproxy/
+            ExecReload=podman kill --signal SIGUSR2 haproxy
+            Restart=always
+            RestartSec=5
+            RestartSteps=10
+            RestartMaxDelaySec=305
+          - |-
+            [Install]
+            WantedBy=multi-user.target
+
+    - name: "Setup HAProxy Service: Create Acme.sh Container Quadlet"
+      containers.podman.podman_container:
+        name: "haproxy-acme.sh"
+        command: "daemon"
+        state: "quadlet"
+        image: "{{ cluster_container_haproxy_acmesh_image_name }}:{{ cluster_container_haproxy_acmesh_image_tag }}"
+        user: "1000:1000"
+        uidmap: [ "0:65534:1", "1000:{{ cluster_container_haproxy_user.uid }}:1" ]
+        gidmap: [ "0:65534:1", "1000:{{ cluster_container_haproxy_group.gid }}:1" ]
+        memory: "{{ 32 * 2**20 }}"
+        timezone: "{{ cluster_timezone }}"
+        volumes:
+          - "/etc/cluster/haproxy/private/acme.sh:/acme.sh:rw,z"
+          - "/etc/cluster/haproxy/certs:/certs:rw,z"
+          - "/run/cluster/haproxy:/var/run/haproxy:rw,z"
+        network: "host"
+        env:
+          TZ: "{{ cluster_timezone }}"
+          DEPLOY_HAPROXY_PEM_PATH: "/certs"
+          DEPLOY_HAPROXY_RELOAD: "true"
+          DEPLOY_HAPROXY_HOT_UPDATE: "no"
+          DEPLOY_HAPROXY_STATS_SOCKET: "UNIX:/var/run/haproxy/admin.sock"
+        quadlet_options:
+          - |-
+            [Service]
+            ExecStartPre=install -o haproxy -g haproxy -d /run/cluster/haproxy/
+            Restart=always
+            RestartSec=5
+            RestartSteps=10
+            RestartMaxDelaySec=305
+          - |-
+            [Install]
+            WantedBy=multi-user.target
+
+    - name: "Setup HAProxy Service: Create HAProxy Reload Timer"
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/haproxy-reload.timer"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Schedule Daily Reload of HAProxy Service
+          [Timer]
+          OnCalendar=*-*-* 05:00:00
+          Persistent=true
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: "Setup HAProxy Service: Create HAProxy Reload Service"
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/haproxy-reload.service"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Execute Daily Reload of HAProxy Service
+          [Service]
+          Type=oneshot
+          ExecCondition=systemctl is-active --quiet haproxy.service
+          ExecStart=systemctl reload haproxy
+
+    - name: "Setup HAProxy Service: Open Network Ports"
+      ansible.posix.firewalld:
+        port: "{{ item[1] }}"
+        zone: "{{ item[0] }}"
+        state: "enabled"
+        permanent: true
+        immediate: true
+      loop: >-
+        {{
+          (
+            cluster_network_ingress_zones |
+            default([]) +
+            cluster_network_ingress_networks |
+            default([]) |
+            map('ansible.builtin.extract', networks) |
+            selectattr('zone', 'defined') |
+            map(attribute='zone')
+          ) |
+          ansible.builtin.unique |
+          ansible.builtin.product([
+            "80/tcp",
+            "443/tcp",
+            "443/udp",
+          ])
+        }}
+
+    - name: "Setup HAProxy Service: Enable Cron Timer"
+      ansible.builtin.systemd_service:
+        name: "haproxy-reload.timer"
+        enabled: true
+        daemon-reload: true
+
+
