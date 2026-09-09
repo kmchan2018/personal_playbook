@@ -160,6 +160,7 @@
         memory: "{{ 8 * 2**30 }}"
         timezone: "{{ cluster_timezone }}"
         capabilities: [ "CAP_NET_BIND_SERVICE" ]
+        no_healthcheck: true
         security_opt:
           - "label=type:cluster_jellyfin_t"
         device:
