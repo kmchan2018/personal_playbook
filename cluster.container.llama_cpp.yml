@@ -9,6 +9,11 @@
   tags: [ "dependencies" ]
 
 
+- name: "Include Dependent Playbook cluster.container.haproxy.yml"
+  import_playbook: "cluster.container.haproxy.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Setup Llama.cpp Service"
   hosts: &host "server"
   become: true
@@ -166,6 +171,41 @@
         name: "llama-cpp-unload.timer"
         enabled: true
         daemon-reload: true
+
+    - name: "Setup Llama.cpp Service: Install HAProxy Configuration File"
+      ansible.builtin.copy:
+        dest: "/etc/cluster/haproxy/includes/llama_cpp.cfg"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+        content: |
+          backend llama_cpp_backend
+            server s1 {{ address }}:80
+      vars:
+        subnet: "{{ networks.ingress.subnets[cluster_container_llama_cpp_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_llama_cpp_address_offset) }}"
+
+    - name: "Setup Llama.cpp Service: Add HAProxy Domain Mapping"
+      ansible.builtin.lineinfile:
+        dest: "/etc/cluster/haproxy/domains.map"
+        state: "present"
+        line: "llama-cpp. llama_cpp_backend"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+
+    - name: "Setup Llama.cpp Service: Add HAProxy Alias Mapping"
+      ansible.builtin.lineinfile:
+        dest: "/etc/cluster/haproxy/aliases.map"
+        state: "present"
+        line: "{{ item }}. llama-cpp."
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+      loop:
+        - "llama_cpp"
+        - "llama"
+        - "ollama"
 
 
 - name: "Setup Llama.cpp Service"

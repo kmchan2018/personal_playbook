@@ -5,6 +5,11 @@
   tags: [ "dependencies" ]
 
 
+- name: "Include Dependent Playbook cluster.container.haproxy.yml"
+  import_playbook: "cluster.container.haproxy.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Include Dependent Playbook cluster.container.mosquitto.yml"
   import_playbook: "cluster.container.mosquitto.yml"
   tags: [ "dependencies" ]
@@ -123,6 +128,40 @@
       vars:
         subnet: "{{ networks.ingress.subnets[cluster_container_home_assistant_address_subnet] }}"
         address: "{{ subnet | ansible.utils.ipmath(cluster_container_home_assistant_address_offset) }}"
+
+    - name: "Setup Home Assistant Service: Install HAProxy Configuration File"
+      ansible.builtin.copy:
+        dest: "/etc/cluster/haproxy/includes/home_assistant.cfg"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+        content: |
+          backend home_assistant_backend
+            server s1 {{ address }}:8123
+      vars:
+        subnet: "{{ networks.ingress.subnets[cluster_container_home_assistant_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_home_assistant_address_offset) }}"
+
+    - name: "Setup Home Assistant Service: Add HAProxy Domain Mapping"
+      ansible.builtin.lineinfile:
+        dest: "/etc/cluster/haproxy/domains.map"
+        state: "present"
+        line: "home-assistant. home_assistant_backend"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+
+    - name: "Setup Home Assistant Service: Add HAProxy Alias Mapping"
+      ansible.builtin.lineinfile:
+        dest: "/etc/cluster/haproxy/aliases.map"
+        state: "present"
+        line: "{{ item }}. home-assistant."
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+      loop:
+        - "home_assistant"
+        - "home"
 
 
 - name: "Setup Home Assistant Service"

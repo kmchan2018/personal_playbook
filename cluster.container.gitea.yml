@@ -10,6 +10,11 @@
   tags: [ "dependencies" ]
 
 
+- name: "Include Dependent Playbook cluster.container.haproxy.yml"
+  import_playbook: "cluster.container.haproxy.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Include Dependent Playbook cluster.container.postgresql.yml"
   import_playbook: "cluster.container.postgresql.yml"
   tags: [ "dependencies" ]
@@ -170,6 +175,7 @@
           GITEA__openid__ENABLE_OPENID_SIGNUP: "false"
           GITEA__federation__ENABLED: "false"
           GITEA__storage__STORAGE_TYPE: "local"
+          GITEA__security__REVERSE_PROXY_TRUSTED_PROXIES: "{{ networks.ingress.devices[inventory_hostname] }}"
         quadlet_options:
           - |-
             [Service]
@@ -201,6 +207,39 @@
         login_host: "localhost"
         login_port: 5432
         login_user: "postgres"
+
+    - name: "Setup Gitea Service: Install HAProxy Configuration File"
+      ansible.builtin.copy:
+        dest: "/etc/cluster/haproxy/includes/gitea.cfg"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+        content: |
+          backend gitea_backend
+            server s1 {{ address }}:80
+      vars:
+        subnet: "{{ networks.ingress.subnets[cluster_container_gitea_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_gitea_address_offset) }}"
+
+    - name: "Setup Gitea Service: Add HAProxy Domain Mapping"
+      ansible.builtin.lineinfile:
+        dest: "/etc/cluster/haproxy/domains.map"
+        state: "present"
+        line: "gitea. gitea_backend"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+
+    - name: "Setup Gitea Service: Add HAProxy Alias Mapping"
+      ansible.builtin.lineinfile:
+        dest: "/etc/cluster/haproxy/aliases.map"
+        state: "present"
+        line: "{{ item }}. gitea."
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+      loop:
+        - "git"
 
 
 - name: "Setup Gitea Service"

@@ -5,6 +5,11 @@
   tags: [ "dependencies" ]
 
 
+- name: "Include Dependent Playbook cluster.container.haproxy.yml"
+  import_playbook: "cluster.container.haproxy.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Include Dependent Playbook cluster.container.llama_cpp.yml"
   import_playbook: "cluster.container.llama_cpp.yml"
   tags: [ "dependencies" ]
@@ -275,6 +280,7 @@
           N8N_HOST: "{{ cluster_container_n8n_hostname }}.{{ cluster_domain }}"
           N8N_PORT: 80
           N8N_PROTOCOL: "http"
+          N8N_TRUST_PROXY: "{{ networks.ingress.devices[inventory_hostname] }}"
           N8N_DIAGNOSTICS_ENABLED: "false"
           N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
           N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
@@ -326,6 +332,28 @@
         login_host: "localhost"
         login_port: 5432
         login_user: "postgres"
+
+    - name: "Setup n8n Service: Install HAProxy Configuration File"
+      ansible.builtin.copy:
+        dest: "/etc/cluster/haproxy/includes/n8n.cfg"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+        content: |
+          backend n8n_backend
+            server s1 {{ address }}:80
+      vars:
+        subnet: "{{ networks.ingress.subnets[cluster_container_n8n_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_n8n_address_offset) }}"
+
+    - name: "Setup n8n Service: Add HAProxy Domain Mapping"
+      ansible.builtin.lineinfile:
+        dest: "/etc/cluster/haproxy/domains.map"
+        state: "present"
+        line: "n8n. n8n_backend"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
 
 
 - name: "Setup n8n Service"

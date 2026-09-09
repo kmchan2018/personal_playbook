@@ -10,6 +10,11 @@
   tags: [ "dependencies" ]
 
 
+- name: "Include Dependent Playbook cluster.container.haproxy.yml"
+  import_playbook: "cluster.container.haproxy.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Include Dependent Playbook cluster.container.postgresql.yml"
   import_playbook: "cluster.container.postgresql.yml"
   tags: [ "dependencies" ]
@@ -44,10 +49,11 @@
           host: "nextcloud-redis"
           port: 6379
         trusted_proxies:
-          - "{{ networks.ingress.network }}"
+          - "{{ networks.ingress.devices[inventory_hostname] }}"
         trusted_domains: >-
           {{ ([
             "localhost",
+            "*",
             cluster_container_nextcloud_hostname ~ "." ~ cluster_domain,
             cluster_public_domains
           ]) | ansible.builtin.flatten }}
@@ -272,7 +278,7 @@
         env:
           TZ: "{{ cluster_timezone }}"
           NEXTCLOUD_DATA_DIR: "/var/www/data"
-          TRUSTED_PROXIES: "{{ networks.ingress.network }}"
+          TRUSTED_PROXIES: "{{ networks.ingress.devices[inventory_hostname] }}"
           POSTGRES_HOST: "{{ cluster_container_addresses.postgresql }}"
           POSTGRES_DB: "nextcloud"
           POSTGRES_USER: "nextcloud"
@@ -349,6 +355,28 @@
         login_host: "localhost"
         login_port: 5432
         login_user: "postgres"
+
+    - name: "Setup Nextcloud Service: Install HAProxy Configuration File"
+      ansible.builtin.copy:
+        dest: "/etc/cluster/haproxy/includes/nextcloud.cfg"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+        content: |
+          backend nextcloud_backend
+            server s1 {{ address }}:80
+      vars:
+        subnet: "{{ networks.ingress.subnets[cluster_container_nextcloud_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_nextcloud_address_offset) }}"
+
+    - name: "Setup Nextcloud Service: Add HAProxy Domain Mapping"
+      ansible.builtin.lineinfile:
+        dest: "/etc/cluster/haproxy/domains.map"
+        state: "present"
+        line: "nextcloud. nextcloud_backend"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
 
 
 - name: "Setup Nextcloud Service"

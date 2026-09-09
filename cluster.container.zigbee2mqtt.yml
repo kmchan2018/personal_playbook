@@ -10,6 +10,11 @@
   tags: [ "dependencies" ]
 
 
+- name: "Include Dependent Playbook cluster.container.haproxy.yml"
+  import_playbook: "cluster.container.haproxy.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Setup Zigbee2MQTT Service"
   hosts: &host "server"
   become: true
@@ -158,6 +163,28 @@
         name: "container_use_devices"
         state: true
         persistent: true
+
+    - name: "Setup Zigbee2MQTT Service: Install HAProxy Configuration File"
+      ansible.builtin.copy:
+        dest: "/etc/cluster/haproxy/includes/zigbee2mqtt.cfg"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+        content: |
+          backend zigbee2mqtt_backend
+            server s1 {{ address }}:80
+      vars:
+        subnet: "{{ networks.ingress.subnets[cluster_container_zigbee2mqtt_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_zigbee2mqtt_address_offset) }}"
+
+    - name: "Setup Zigbee2MQTT Service: Add HAProxy Domain Mapping"
+      ansible.builtin.lineinfile:
+        dest: "/etc/cluster/haproxy/domains.map"
+        state: "present"
+        line: "zigbee2mqtt. zigbee2mqtt_backend"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
 
 
 - name: "Setup Zigbee2MQTT Service"

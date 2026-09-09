@@ -10,6 +10,11 @@
   tags: [ "dependencies" ]
 
 
+- name: "Include Dependent Playbook cluster.container.haproxy.yml"
+  import_playbook: "cluster.container.haproxy.yml"
+  tags: [ "dependencies" ]
+
+
 - name: "Include Dependent Playbook cluster.network.llama_cpp.yml"
   import_playbook: "cluster.network.llama_cpp.yml"
   tags: [ "dependencies" ]
@@ -100,6 +105,39 @@
       vars:
         subnet: "{{ networks.ingress.subnets[cluster_container_open_webui_address_subnet] }}"
         address: "{{ subnet | ansible.utils.ipmath(cluster_container_open_webui_address_offset) }}"
+
+    - name: "Setup Open WebUI Service: Install HAProxy Configuration File"
+      ansible.builtin.copy:
+        dest: "/etc/cluster/haproxy/includes/open_webui.cfg"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+        content: |
+          backend open_webui_backend
+            server s1 {{ address }}:80
+      vars:
+        subnet: "{{ networks.ingress.subnets[cluster_container_open_webui_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_open_webui_address_offset) }}"
+
+    - name: "Setup Open WebUI Service: Add HAProxy Domain Mapping"
+      ansible.builtin.lineinfile:
+        dest: "/etc/cluster/haproxy/domains.map"
+        state: "present"
+        line: "open-webui. open_webui_backend"
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+
+    - name: "Setup Open WebUI Service: Add HAProxy Alias Mapping"
+      ansible.builtin.lineinfile:
+        dest: "/etc/cluster/haproxy/aliases.map"
+        state: "present"
+        line: "{{ item }}. open-webui."
+        owner: "haproxy"
+        group: "haproxy"
+        mode: "0644"
+      loop:
+        - "open_webui"
 
 
 - name: "Setup Open WebUI Service"
