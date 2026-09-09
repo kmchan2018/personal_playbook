@@ -5,13 +5,13 @@
   tags: [ "dependencies" ]
 
 
-- name: "Include Dependent Playbook cluster.container.mosquitto.yml"
-  import_playbook: "cluster.container.mosquitto.yml"
+- name: "Include Dependent Playbook cluster.container.llama_cpp.yml"
+  import_playbook: "cluster.container.llama_cpp.yml"
   tags: [ "dependencies" ]
 
 
-- name: "Include Dependent Playbook cluster.container.llama_cpp.yml"
-  import_playbook: "cluster.container.llama_cpp.yml"
+- name: "Include Dependent Playbook cluster.container.mosquitto.yml"
+  import_playbook: "cluster.container.mosquitto.yml"
   tags: [ "dependencies" ]
 
 
