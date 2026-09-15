@@ -33,8 +33,4 @@
       vars:
         interface: "00:e0:4c:69:8b:ee"
 
-    - name: "Configure Network Manager"
-      ansible.builtin.import_tasks:
-        file: "tasks/common.system.network_manager.private.yml"
-
 

@@ -36,15 +36,9 @@
           {{- subnet | ansible.utils.nthhost(2) -}}-{{- subnet | ansible.utils.nthhost(-2) -}}
         quadlet_options:
           - "Options=com.docker.network.bridge.name={{ interface }}"
+          - "Options=isolate=true"
           - "Options=mode=unmanaged"
           - "Options=no_default_route=1"
-          - "PodmanArgs=--route {{ networks.private.network }},{{ gateway }},100"
-          - |-
-              {%- for k, v in wireguard_peers.private.items() if v.role == 'gateway' -%}
-              {%- if loop.first -%}
-              PodmanArgs=--route {{ networks.private.subnets.roadwarrior }},{{ networks[network].devices[k] }},50
-              {%- endif -%}
-              {%- endfor -%}
           - |-
               [Unit]
               Requires=cluster-network-bridge.service

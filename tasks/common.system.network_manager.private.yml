@@ -28,44 +28,8 @@
     section: "wireguard-peer.{{ wireguard_keypairs.private[item].public_key }}"
     option: "allowed-ips"
     state: "present"
-    value: >-
-      {{- networks.private.devices[item] -}}/32
-      {%- for route in wireguard_peers.private[item].routes | default([]) -%}
-        {%- if inventory_hostname not in route.exclude | default([]) -%}
-          ;{{- route.subnet -}}
-        {%- endif -%}
-      {%- endfor -%}
-
-      {%- if wireguard_peers.private[item].role == 'gateway' -%}
-        {%- for peer in wireguard_peers.private.keys() | difference([ inventory_hostname, item ]) -%}
-          {%- if wireguard_peers.private[inventory_hostname].role == 'roadwarrior' or (
-              wireguard_peers.private[inventory_hostname].role == 'internal' and
-              wireguard_peers.private[peer].role == 'roadwarrior') -%}
-            ;{{- networks.private.devices[peer] -}}/32
-            {%- for route in wireguard_peers.private[peer].routes | default([]) -%}
-              {%- if inventory_hostname not in route.exclude | default([]) -%}
-                ;{{- route.subnet -}}
-              {%- endif -%}
-            {%- endfor -%}
-          {%- endif -%}
-        {%- endfor -%}
-      {%- endif -%}
-  loop: "{{ wireguard_peers.private.keys() | difference([inventory_hostname]) }}"
-  when: >-
-    (
-      (
-        wireguard_peers.private[inventory_hostname].role == 'gateway'
-      ) or (
-        wireguard_peers.private[inventory_hostname].role == 'internal' and
-        wireguard_peers.private[item].role == 'internal'
-      ) or (
-        wireguard_peers.private[inventory_hostname].role == 'internal' and
-        wireguard_peers.private[item].role == 'gateway'
-      ) or (
-        wireguard_peers.private[inventory_hostname].role == 'roadwarrior' and
-        wireguard_peers.private[item].role == 'gateway'
-      )
-    )
+    value: "{{- networks.private.devices[item] -}}/32"
+  loop: "{{ networks.private.devices.keys() | difference([inventory_hostname]) }}"
 
 - name: "Configure Network Manager: Configure Private Network Connection Peers (Endpoint)"
   community.general.ini_file:
@@ -73,41 +37,9 @@
     create: false
     section: "wireguard-peer.{{ wireguard_keypairs.private[item].public_key }}"
     option: "endpoint"
-    state: >-
-      {%- if endpoints[item] is defined -%}
-        present
-      {%- elif networks.home.devices[item] is defined -%}
-        present
-      {%- else -%}
-        absent
-      {%- endif -%}
-    value: >-
-      {%- if endpoints[item] is defined -%}
-        {{- endpoints[item] -}}:51820
-      {%- elif networks.home.devices[item] is defined -%}
-        {{- networks.home.devices[item] -}}:51820
-      {%- else -%}
-        {{ omit }}
-      {%- endif -%}
-  loop: "{{ wireguard_peers.private.keys() | difference([inventory_hostname]) }}"
-  when: >-
-    (
-      endpoints[item] is defined or
-      networks.home.devices[item] is defined
-    ) and (
-      (
-        wireguard_peers.private[inventory_hostname].role == 'gateway'
-      ) or (
-        wireguard_peers.private[inventory_hostname].role == 'internal' and
-        wireguard_peers.private[item].role == 'internal'
-      ) or (
-        wireguard_peers.private[inventory_hostname].role == 'internal' and
-        wireguard_peers.private[item].role == 'gateway'
-      ) or (
-        wireguard_peers.private[inventory_hostname].role == 'roadwarrior' and
-        wireguard_peers.private[item].role == 'gateway'
-      )
-    )
+    state: "present"
+    value: "{{ networks.home.devices[item] }}:51820"
+  loop: "{{ networks.private.devices.keys() | difference([inventory_hostname]) }}"
 
 - name: "Configure Network Manager: Configure Private Network Connection Peers (Persistent Keepalive)"
   community.general.ini_file:
@@ -115,41 +47,7 @@
     create: false
     section: "wireguard-peer.{{ wireguard_keypairs.private[item].public_key }}"
     option: "persistent-keepalive"
-    state: >-
-      {%- if wireguard_peers.private[inventory_hostname].keepalive is not defined -%}
-        absent
-      {%- elif wireguard_peers.private[inventory_hostname].keepalive is integer -%}
-        present
-      {%- elif wireguard_peers.private[inventory_hostname].keepalive is true -%}
-        present
-      {%- else -%}
-        absent
-      {%- endif -%}
-    value: >-
-      {%- if wireguard_peers.private[inventory_hostname].keepalive is not defined -%}
-        {{ omit }}
-      {%- elif wireguard_peers.private[inventory_hostname].keepalive is integer -%}
-        {{- wireguard_peers.private[inventory_hostname].keepalive -}}
-      {%- elif wireguard_peers.private[inventory_hostname].keepalive is true -%}
-        25
-      {%- else -%}
-        {{ omit }}
-      {%- endif -%}
-  loop: "{{ wireguard_peers.private.keys() | difference([inventory_hostname]) }}"
-  when: >-
-    (
-      (
-        wireguard_peers.private[inventory_hostname].role == 'gateway'
-      ) or (
-        wireguard_peers.private[inventory_hostname].role == 'internal' and
-        wireguard_peers.private[item].role == 'internal'
-      ) or (
-        wireguard_peers.private[inventory_hostname].role == 'internal' and
-        wireguard_peers.private[item].role == 'gateway'
-      ) or (
-        wireguard_peers.private[inventory_hostname].role == 'roadwarrior' and
-        wireguard_peers.private[item].role == 'gateway'
-      )
-    )
+    state: "absent"
+  loop: "{{ networks.private.devices.keys() | difference([inventory_hostname]) }}"
 
 
