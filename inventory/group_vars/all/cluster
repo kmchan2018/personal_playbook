@@ -8,7 +8,7 @@ cluster_timezone: "Asia/Hong_Kong"
 cluster_domain: "kmchan.internal"
 
 
-cluster_network_underlay: "private"
+cluster_network_underlay: "cluster"
 cluster_network_ingress_networks: [ 'home' ]
 cluster_network_ingress_zones: [ 'home', 'internal', 'public', 'work' ]
 cluster_network_bridge_mtu: 1374

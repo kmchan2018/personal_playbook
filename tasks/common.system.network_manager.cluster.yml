@@ -1,0 +1,53 @@
+
+
+- name: "Configure Network Manager: Load Wireguard Secrets"
+  ansible.builtin.include_vars:
+    file: "secrets/wireguard.vault"
+
+- name: "Configure Network Manager: Create Cluster Network Connection"
+  community.general.nmcli:
+    conn_name: "Cluster Network"
+    type: "wireguard"
+    ifname: "cluster"
+    method4: "manual"
+    ip4: >-
+      {{- networks.cluster.devices[inventory_hostname]
+      -}}/{{- networks.cluster.network | ansible.utils.ipaddr('prefix') -}}
+    wireguard:
+      listen-port: 51820
+      private-key: "{{ wireguard_keypairs.cluster[inventory_hostname].private_key }}"
+    mtu: "{{ networks.cluster.mtu | default(omit) }}"
+    zone: "{{ networks.cluster.zone | default(omit) }}"
+    autoconnect: true
+    state: "present"
+
+- name: "Configure Network Manager: Configure Cluster Network Connection Peers (Allowed IPs)"
+  community.general.ini_file:
+    dest: "/etc/NetworkManager/system-connections/Cluster Network.nmconnection"
+    create: false
+    section: "wireguard-peer.{{ wireguard_keypairs.cluster[item].public_key }}"
+    option: "allowed-ips"
+    state: "present"
+    value: "{{- networks.cluster.devices[item] -}}/32"
+  loop: "{{ networks.cluster.devices.keys() | difference([inventory_hostname]) }}"
+
+- name: "Configure Network Manager: Configure Cluster Network Connection Peers (Endpoint)"
+  community.general.ini_file:
+    dest: "/etc/NetworkManager/system-connections/Cluster Network.nmconnection"
+    create: false
+    section: "wireguard-peer.{{ wireguard_keypairs.cluster[item].public_key }}"
+    option: "endpoint"
+    state: "present"
+    value: "{{ networks.home.devices[item] }}:51820"
+  loop: "{{ networks.cluster.devices.keys() | difference([inventory_hostname]) }}"
+
+- name: "Configure Network Manager: Configure Cluster Network Connection Peers (Persistent Keepalive)"
+  community.general.ini_file:
+    dest: "/etc/NetworkManager/system-connections/Cluster Network.nmconnection"
+    create: false
+    section: "wireguard-peer.{{ wireguard_keypairs.cluster[item].public_key }}"
+    option: "persistent-keepalive"
+    state: "absent"
+  loop: "{{ networks.cluster.devices.keys() | difference([inventory_hostname]) }}"
+
+
