@@ -41,17 +41,6 @@ networks:
       oectvm: "10.87.1.1"
       server: "10.87.3.1"
 
-  coredns:
-    network: "10.86.0.0/16"
-    netmask: "255.255.0.0"
-    subnets:
-      servers: "10.86.0.0/24"
-      oectvm: "10.86.1.0/24"
-      server: "10.86.3.0/24"
-    devices:
-      oectvm: "10.86.1.1"
-      server: "10.86.3.1"
-
   mosquitto:
     network: "10.85.0.0/16"
     netmask: "255.255.0.0"

@@ -1,6 +1,5 @@
 
 
-- import_playbook: "cluster.network.coredns.yml"
 - import_playbook: "cluster.network.ingress.yml"
 - import_playbook: "cluster.network.llama_cpp.yml"
 - import_playbook: "cluster.network.mosquitto.yml"

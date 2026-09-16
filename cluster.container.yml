@@ -1,7 +1,6 @@
 
 
 - import_playbook: "cluster.container.certbot.yml"
-- import_playbook: "cluster.container.coredns.yml"
 - import_playbook: "cluster.container.ddns_updater.yml"
 - import_playbook: "cluster.container.gitea.yml"
 - import_playbook: "cluster.container.glauth.yml"

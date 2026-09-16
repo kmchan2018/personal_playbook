@@ -15,7 +15,6 @@ cluster_network_bridge_mtu: 1374
 
 cluster_network_bridge_vlans:
   ingress: 87
-  coredns: 86
   llama_cpp: 83
   mosquitto: 85
   postgresql: 84
@@ -27,7 +26,6 @@ cluster_public_domains:
 
 
 cluster_container_addresses:
-  coredns: "{{ networks.coredns.subnets.servers | ansible.utils.ipmath(1) }}"
   llama_cpp: "{{ networks.llama_cpp.subnets.servers | ansible.utils.ipmath(1) }}"
   mosquitto: "{{ networks.mosquitto.subnets.servers | ansible.utils.ipmath(1) }}"
   postgresql: "{{ networks.postgresql.subnets.servers | ansible.utils.ipmath(1) }}"
