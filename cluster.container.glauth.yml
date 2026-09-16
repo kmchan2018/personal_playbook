@@ -141,10 +141,12 @@
         name: "glauth"
         state: "quadlet"
         driver: "bridge"
-        ipam_driver: "host-local"
+        internal: true
+        opt:
+          isolate: true
+          no_default_route: "1"
         quadlet_options:
           - "Options=com.docker.network.bridge.name=glauth"
-          - "Options=no_default_route=1"
           - |-
               [Install]
               WantedBy=multi-user.target
