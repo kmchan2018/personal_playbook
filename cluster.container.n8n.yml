@@ -170,6 +170,7 @@
           isolate: true
           no_default_route: "1"
         quadlet_options:
+          - "Options=com.docker.network.bridge.name=clusterI{{ cluster_container_n8n_address_offset }}"
           - |-
             [Install]
             WantedBy=multi-user.target

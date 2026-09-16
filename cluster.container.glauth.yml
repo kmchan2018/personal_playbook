@@ -146,7 +146,7 @@
           isolate: true
           no_default_route: "1"
         quadlet_options:
-          - "Options=com.docker.network.bridge.name=glauth"
+          - "Options=com.docker.network.bridge.name=clusterI999"
           - |-
               [Install]
               WantedBy=multi-user.target
