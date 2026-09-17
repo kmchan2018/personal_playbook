@@ -144,7 +144,7 @@
 
     - name: "Setup PostgreSQL Service: Create Container Quadlet"
       containers.podman.podman_container:
-        name: "postgresql"
+        name: "cluster-postgresql"
         state: "quadlet"
         image: "{{ cluster_container_postgresql_image_name }}:{{ cluster_container_postgresql_image_tag }}"
         user: "999:999"
@@ -179,8 +179,8 @@
           - "postgresql-admin-password,type=mount"
         network:
           - "public-server.network"
-          - "ingress.network:ip={{ address }}"
-          - "postgresql.network:ip={{ cluster_container_addresses.postgresql }}"
+          - "cluster-ingress.network:ip={{ address }}"
+          - "cluster-postgresql.network:ip={{ cluster_container_addresses.postgresql }}"
         ports:
           - "127.0.0.1:5432:5432"
         env:

@@ -143,7 +143,7 @@
 
     - name: "Setup GLAuth Service: Create Network Quadlet"
       containers.podman.podman_network:
-        name: "glauth"
+        name: "cluster-glauth"
         state: "quadlet"
         driver: "bridge"
         internal: true
@@ -158,7 +158,7 @@
 
     - name: "Setup GLAuth Service: Create Container Quadlet"
       containers.podman.podman_container:
-        name: "glauth"
+        name: "cluster-glauth"
         state: "quadlet"
         image: "{{ cluster_container_glauth_image_name }}:{{ cluster_container_glauth_image_tag }}"
         user: "{{ cluster_container_glauth_user.uid }}:{{ cluster_container_glauth_group.gid }}"
@@ -170,7 +170,7 @@
         volumes:
           - "/etc/cluster/glauth:/app/config:ro,nodev,noexec,nosuid,z"
         network:
-          - "glauth.network:alias=ldapserver"
+          - "cluster-glauth.network:alias=ldapserver"
         env:
           TZ: "{{ cluster_timezone }}"
         quadlet_options:

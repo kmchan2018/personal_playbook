@@ -25,7 +25,7 @@
 
     - name: "Setup PostgreSQL Network: Create PostgreSQL Network via Quadlet"
       containers.podman.podman_network:
-        name: "postgresql"
+        name: "cluster-postgresql"
         state: "quadlet"
         driver: "bridge"
         internal: true

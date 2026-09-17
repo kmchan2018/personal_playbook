@@ -136,7 +136,7 @@
 
     - name: "Setup Mosquitto Service: Rebuild User File From Build Script"
       containers.podman.podman_container:
-        name: "mosquitto-users-rebuild"
+        name: "cluster-mosquitto-users-rebuild"
         state: "started"
         image: "{{ cluster_container_mosquitto_image_name }}:{{ cluster_container_mosquitto_image_tag }}"
         command: "/mosquitto/config/users.sh"
@@ -153,7 +153,7 @@
 
     - name: "Setup Mosquitto Service: Create Container Quadlet"
       containers.podman.podman_container:
-        name: "mosquitto"
+        name: "cluster-mosquitto"
         state: "quadlet"
         image: "{{ cluster_container_mosquitto_image_name }}:{{ cluster_container_mosquitto_image_tag }}"
         user: "1883:1883"
@@ -166,8 +166,8 @@
           - "/etc/cluster/mosquitto:/mosquitto/config:ro,nodev,noexec,nosuid,z"
         network:
           - "public-server.network"
-          - "ingress.network:ip={{ address }}"
-          - "mosquitto.network:ip={{ cluster_container_addresses.mosquitto }}"
+          - "cluster-ingress.network:ip={{ address }}"
+          - "cluster-mosquitto.network:ip={{ cluster_container_addresses.mosquitto }}"
         publish:
           - "1883:1883"
         env:

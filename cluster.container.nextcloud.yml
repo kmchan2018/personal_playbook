@@ -51,7 +51,7 @@
         dbpassword: "{{ cluster_container_nextcloud_database_password }}"
         dbpersistent: true
         redis:
-          host: "nextcloud-redis"
+          host: "cluster-nextcloud-redis"
           port: 6379
         trusted_proxies:
           - "{{ networks.ingress.devices[inventory_hostname] }}"
@@ -224,7 +224,7 @@
 
     - name: "Setup Nextcloud Service: Create Network Quadlet"
       containers.podman.podman_network:
-        name: "nextcloud"
+        name: "cluster-nextcloud"
         state: "quadlet"
         driver: "bridge"
         internal: true
@@ -239,7 +239,7 @@
 
     - name: "Setup Nextcloud Service: Create Redis Container Quadlet"
       containers.podman.podman_container:
-        name: "nextcloud-redis"
+        name: "cluster-nextcloud-redis"
         state: "quadlet"
         image: "{{ cluster_container_nextcloud_redis_image_name }}:{{ cluster_container_nextcloud_redis_image_tag }}"
         user: "{{ cluster_container_nextcloud_user.uid }}:{{ cluster_container_nextcloud_group.gid }}"
@@ -248,7 +248,7 @@
         memory: "{{ 1 * 2**30 }}"
         timezone: "{{ cluster_timezone }}"
         volumes: [ "/var/lib/cluster/nextcloud/redis:/data:rw,nodev,noexec,nosuid,z" ]
-        network: [ "nextcloud.network" ]
+        network: [ "cluster-nextcloud.network" ]
         env:
           TZ: "{{ cluster_timezone }}"
         quadlet_options:
@@ -258,7 +258,7 @@
 
     - name: "Setup Nextcloud Service: Create Container Quadlet"
       containers.podman.podman_container:
-        name: "nextcloud"
+        name: "cluster-nextcloud"
         state: "quadlet"
         image: "{{ cluster_container_nextcloud_image_name }}:{{ cluster_container_nextcloud_image_tag }}"
         uidmap: [ "0:0:1", "33:{{ cluster_container_nextcloud_user.uid }}:1" ]
@@ -276,10 +276,10 @@
           - "nextcloud-admin-password,type=mount"
         network:
           - "unrestricted.network"
-          - "ingress.network:ip={{ address }}"
-          - "postgresql.network"
-          - "nextcloud.network"
-          - "glauth.network"
+          - "cluster-ingress.network:ip={{ address }}"
+          - "cluster-postgresql.network"
+          - "cluster-nextcloud.network"
+          - "cluster-glauth.network"
         env:
           TZ: "{{ cluster_timezone }}"
           NEXTCLOUD_DATA_DIR: "/var/www/data"
@@ -288,7 +288,7 @@
           POSTGRES_DB: "nextcloud"
           POSTGRES_USER: "nextcloud"
           POSTGRES_PASSWORD_FILE: "/run/secrets/nextcloud-database-password"
-          REDIS_HOST: "nextcloud-redis"
+          REDIS_HOST: "cluster-nextcloud-redis"
           NEXTCLOUD_ADMIN_USER: "{{ cluster_admin_username }}"
           NEXTCLOUD_ADMIN_PASSWORD_FILE: "/run/secrets/nextcloud-admin-password"
           NEXTCLOUD_INIT_HTACCESS: "1"
@@ -296,8 +296,8 @@
         quadlet_options:
           - |-
             [Unit]
-            Requires=nextcloud-redis.service
-            After=nextcloud-redis.service
+            Requires=cluster-nextcloud-redis.service
+            After=cluster-nextcloud-redis.service
           - |-
             [Service]
             Restart=always
@@ -313,7 +313,7 @@
 
     - name: "Setup Nextcloud Service: Install Cron Timer Files"
       ansible.builtin.copy:
-        dest: "/etc/systemd/system/nextcloud-cron.timer"
+        dest: "/etc/systemd/system/cluster-nextcloud-cron.timer"
         owner: "root"
         group: "root"
         mode: "0644"
@@ -326,20 +326,20 @@
 
     - name: "Setup Nextcloud Service: Install Cron Service Files"
       ansible.builtin.copy:
-        dest: "/etc/systemd/system/nextcloud-cron.service"
+        dest: "/etc/systemd/system/cluster-nextcloud-cron.service"
         owner: "root"
         group: "root"
         mode: "0644"
         content: |-
           [Service]
           Type=oneshot
-          ExecCondition=podman container inspect -f '{{ "{{" }}.Name{{ "}}" }}' nextcloud
-          ExecStart=podman exec --user 33:33 --workdir /var/www/html nextcloud {{ ''
+          ExecCondition=podman container inspect -f '{{ "{{" }}.Name{{ "}}" }}' cluster-nextcloud
+          ExecStart=podman exec --user 33:33 --workdir /var/www/html cluster-nextcloud {{ ''
             }} php --define apc.enable_cli=1 -f /var/www/html/cron.php
 
     - name: "Setup Nextcloud Service: Enable Cron Timer"
       ansible.builtin.systemd_service:
-        name: "nextcloud-cron.timer"
+        name: "cluster-nextcloud-cron.timer"
         enabled: true
         daemon-reload: true
 

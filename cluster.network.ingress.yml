@@ -24,7 +24,7 @@
 
     - name: "Setup Ingress Network: Create Cluster Network via Quadlet"
       containers.podman.podman_network:
-        name: "ingress"
+        name: "cluster-ingress"
         state: "quadlet"
         driver: "bridge"
         ipam_driver: "host-local"

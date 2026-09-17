@@ -75,7 +75,7 @@
 
     - name: "Setup Open WebUI Service: Create Container Quadlet"
       containers.podman.podman_container:
-        name: "open-webui"
+        name: "cluster-open-webui"
         state: "quadlet"
         image: "{{ cluster_container_open_webui_image_name }}:{{ cluster_container_open_webui_image_tag }}"
         uidmap: [ "0:{{ cluster_container_open_webui_user.uid }}:1" ]
@@ -87,9 +87,9 @@
           - "/srv/cluster/open_webui:/app/backend/data:rw,z"
         network:
           - "unrestricted.network"
-          - "ingress.network:ip={{ address }}"
-          - "glauth.network"
-          - "llama-cpp.network"
+          - "cluster-ingress.network:ip={{ address }}"
+          - "cluster-glauth.network"
+          - "cluster-llama-cpp.network"
         env:
           TZ: "{{ cluster_timezone }}"
           PORT: "80"

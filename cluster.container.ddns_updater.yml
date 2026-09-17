@@ -78,7 +78,7 @@
 
     - name: "Setup DDNS Updater Service: Create Container Quadlet"
       containers.podman.podman_container:
-        name: "ddns-updater"
+        name: "cluster-ddns-updater"
         state: "quadlet"
         image: "{{ cluster_container_ddns_updater_image_name }}:{{ cluster_container_ddns_updater_image_tag }}"
         user: "1000:1000"
@@ -91,7 +91,7 @@
           - "/etc/cluster/ddns_updater:/updater/data:rw,z"
         network:
           - "unrestricted.network"
-          - "ingress.network:ip={{ address }}"
+          - "cluster-ingress.network:ip={{ address }}"
         env:
           TZ: "{{ cluster_timezone }}"
           LISTENING_ADDRESS: ":80"

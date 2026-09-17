@@ -25,7 +25,7 @@
 
     - name: "Setup LLama.cpp Network: Create LLama.cpp Network via Quadlet"
       containers.podman.podman_network:
-        name: "llama-cpp"
+        name: "cluster-llama-cpp"
         state: "quadlet"
         driver: "bridge"
         internal: true

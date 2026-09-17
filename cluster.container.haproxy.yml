@@ -189,7 +189,7 @@
 
     - name: "Setup HAProxy Service: Create Container Quadlet"
       containers.podman.podman_container:
-        name: "haproxy"
+        name: "cluster-haproxy"
         command: "haproxy -f /usr/local/etc/haproxy/haproxy.cfg -f /usr/local/etc/haproxy/includes -f /usr/local/etc/haproxy/local/includes"
         state: "quadlet"
         image: "{{ cluster_container_haproxy_image_name }}:{{ cluster_container_haproxy_image_tag }}"
@@ -207,7 +207,7 @@
           - |-
             [Service]
             ExecStartPre=install -o haproxy -g haproxy -d /run/cluster/haproxy/
-            ExecReload=podman kill --signal SIGUSR2 haproxy
+            ExecReload=podman kill --signal SIGUSR2 cluster-haproxy
             Restart=always
             RestartSec=5
             RestartSteps=10
@@ -218,7 +218,7 @@
 
     - name: "Setup HAProxy Service: Create Acme.sh Container Quadlet"
       containers.podman.podman_container:
-        name: "haproxy-acme.sh"
+        name: "cluster-haproxy-acme.sh"
         command: "daemon"
         state: "quadlet"
         image: "{{ cluster_container_haproxy_acmesh_image_name }}:{{ cluster_container_haproxy_acmesh_image_tag }}"
@@ -252,7 +252,7 @@
 
     - name: "Setup HAProxy Service: Create HAProxy Reload Timer"
       ansible.builtin.copy:
-        dest: "/etc/systemd/system/haproxy-reload.timer"
+        dest: "/etc/systemd/system/cluster-haproxy-reload.timer"
         owner: "root"
         group: "root"
         mode: "0644"
@@ -267,7 +267,7 @@
 
     - name: "Setup HAProxy Service: Create HAProxy Reload Service"
       ansible.builtin.copy:
-        dest: "/etc/systemd/system/haproxy-reload.service"
+        dest: "/etc/systemd/system/cluster-haproxy-reload.service"
         owner: "root"
         group: "root"
         mode: "0644"
@@ -276,8 +276,8 @@
           Description=Execute Daily Reload of HAProxy Service
           [Service]
           Type=oneshot
-          ExecCondition=systemctl is-active --quiet haproxy.service
-          ExecStart=systemctl reload haproxy
+          ExecCondition=systemctl is-active --quiet cluster-haproxy.service
+          ExecStart=systemctl reload cluster-haproxy
 
     - name: "Setup HAProxy Service: Open Network Ports"
       ansible.posix.firewalld:
@@ -307,7 +307,7 @@
 
     - name: "Setup HAProxy Service: Enable Cron Timer"
       ansible.builtin.systemd_service:
-        name: "haproxy-reload.timer"
+        name: "cluster-haproxy-reload.timer"
         enabled: true
         daemon-reload: true
 

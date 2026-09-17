@@ -25,7 +25,7 @@
 
     - name: "Setup Mosquitto Network: Create Mosquitto Network via Quadlet"
       containers.podman.podman_network:
-        name: "mosquitto"
+        name: "cluster-mosquitto"
         state: "quadlet"
         driver: "bridge"
         internal: true

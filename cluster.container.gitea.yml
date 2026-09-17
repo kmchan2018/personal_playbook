@@ -145,7 +145,7 @@
 
     - name: "Setup Gitea Service: Create Container Quadlet"
       containers.podman.podman_container:
-        name: "gitea"
+        name: "cluster-gitea"
         state: "quadlet"
         image: "{{ cluster_container_gitea_image_name }}:{{ cluster_container_gitea_image_tag }}"
         user: "1000:1000"
@@ -161,9 +161,9 @@
           - "gitea-database-password,type=mount"
         network:
           - "unrestricted.network"
-          - "ingress.network:ip={{ address }}"
-          - "glauth.network"
-          - "postgresql.network"
+          - "cluster-ingress.network:ip={{ address }}"
+          - "cluster-glauth.network"
+          - "cluster-postgresql.network"
         env:
           TZ: "{{ cluster_timezone }}"
           GITEA__server__HTTP_PORT: 80

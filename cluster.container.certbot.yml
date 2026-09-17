@@ -89,7 +89,7 @@
 
     - name: "Setup Certbot Service: Create Container Quadlet"
       containers.podman.podman_container:
-        name: "certbot"
+        name: "cluster-certbot"
         state: "quadlet"
         command: "renew --noninteractive"
         image: "{{ cluster_container_certbot_image_name }}:{{ cluster_container_certbot_image_tag }}"
@@ -114,7 +114,7 @@
 
     - name: "Setup Certbot Service: Install Systemd Timer"
       ansible.builtin.copy:
-        dest: "/etc/systemd/system/certbot.timer"
+        dest: "/etc/systemd/system/cluster-certbot.timer"
         owner: "root"
         group: "root"
         mode: "0644"

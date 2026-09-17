@@ -172,7 +172,7 @@
 
     - name: "Setup n8n Service: Create Network Quadlet"
       containers.podman.podman_network:
-        name: "n8n"
+        name: "cluster-n8n"
         state: "quadlet"
         driver: "bridge"
         internal: true
@@ -187,7 +187,7 @@
 
     - name: "Setup n8n Service: Create Redis Container Quadlet"
       containers.podman.podman_container:
-        name: "n8n-redis"
+        name: "cluster-n8n-redis"
         state: "quadlet"
         image: "{{ cluster_container_n8n_redis_image_name }}:{{ cluster_container_n8n_redis_image_tag }}"
         user: "{{ cluster_container_n8n_user.uid }}:{{ cluster_container_n8n_group.gid }}"
@@ -196,7 +196,7 @@
         memory: "{{ 1 * 2**30 }}"
         timezone: "{{ cluster_timezone }}"
         volumes: [ "/var/lib/cluster/n8n/redis:/data:rw,nodev,noexec,nosuid,z" ]
-        network: [ "n8n.network" ]
+        network: [ "cluster-n8n.network" ]
         env:
           TZ: "{{ cluster_timezone }}"
         quadlet_options:
@@ -212,7 +212,7 @@
 
     - name: "Setup n8n Service: Create Runner Container Quadlet"
       containers.podman.podman_container:
-        name: "n8n-runner"
+        name: "cluster-n8n-runner"
         state: "quadlet"
         image: "{{ cluster_container_n8n_runner_image_name }}:{{ cluster_container_n8n_runner_image_tag }}"
         user: "1000:1000"
@@ -224,7 +224,7 @@
           - "n8n-runner-auth-token,type=env,target=N8N_RUNNERS_AUTH_TOKEN"
         network:
           - "unrestricted.network"
-          - "n8n.network"
+          - "cluster-n8n.network"
         env:
           TZ: "{{ cluster_timezone }}"
           GENERIC_TIMEZONE: "{{ cluster_timezone }}"
@@ -233,8 +233,8 @@
         quadlet_options:
           - |-
             [Unit]
-            Requires=n8n.service
-            After=n8n.service
+            Requires=cluster-n8n.service
+            After=cluster-n8n.service
           - |-
             [Service]
             Restart=always
@@ -247,7 +247,7 @@
 
     - name: "Setup n8n Service: Create Container Quadlet"
       containers.podman.podman_container:
-        name: "n8n"
+        name: "cluster-n8n"
         state: "quadlet"
         image: "{{ cluster_container_n8n_image_name }}:{{ cluster_container_n8n_image_tag }}"
         user: "1000:1000"
@@ -263,11 +263,11 @@
           - "n8n-runner-auth-token,type=mount"
         network:
           - "unrestricted.network"
-          - "ingress.network:ip={{ address }}"
-          - "mosquitto.network"
-          - "n8n.network"
-          - "llama-cpp.network"
-          - "postgresql.network"
+          - "cluster-ingress.network:ip={{ address }}"
+          - "cluster-mosquitto.network"
+          - "cluster-n8n.network"
+          - "cluster-llama-cpp.network"
+          - "cluster-postgresql.network"
         etc_hosts:
           "mosquitto.cluster.internal": "{{ cluster_container_addresses.mosquitto }}"
           "llama-cpp.cluster.internal": "{{ cluster_container_addresses.llama_cpp }}"
@@ -303,8 +303,8 @@
         quadlet_options:
           - |-
             [Unit]
-            Requires=n8n-redis.service
-            After=n8n-redis.service
+            Requires=cluster-n8n-redis.service
+            After=cluster-n8n-redis.service
           - |-
             [Service]
             ExecStartPost=nft add element bridge cluster-ingress whitelist { {{ address }} }

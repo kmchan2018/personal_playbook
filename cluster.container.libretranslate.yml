@@ -73,7 +73,7 @@
 
     - name: "Setup LibreTranslate Service: Create Container Quadlet"
       containers.podman.podman_container:
-        name: "libretranslate"
+        name: "cluster-libretranslate"
         state: "quadlet"
         image: "{{ cluster_container_libretranslate_image_name }}:{{ cluster_container_libretranslate_image_tag }}"
         command: "--port 80"
@@ -88,7 +88,7 @@
           - "/var/lib/cluster/libretranslate:/home/libretranslate/.local:rw,nodev,noexec,nosuid,z"
         network:
           - "unrestricted.network"
-          - "ingress.network:ip={{ address }}"
+          - "cluster-ingress.network:ip={{ address }}"
         env:
           TZ: "{{ cluster_timezone }}"
         quadlet_options:

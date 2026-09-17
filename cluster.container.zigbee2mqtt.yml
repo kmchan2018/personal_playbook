@@ -125,7 +125,7 @@
 
     - name: "Setup Zigbee2MQTT Service: Create Container Quadlet"
       containers.podman.podman_container:
-        name: "zigbee2mqtt"
+        name: "cluster-zigbee2mqtt"
         state: "quadlet"
         image: "{{ cluster_container_zigbee2mqtt_image_name }}:{{ cluster_container_zigbee2mqtt_image_tag }}"
         user: "{{ cluster_container_zigbee2mqtt_user.uid }}:{{ cluster_container_zigbee2mqtt_group.gid }}"
@@ -145,8 +145,8 @@
           - "{{ cluster_container_zigbee2mqtt_device | mandatory }}:/dev/ttyUSB0:rw,z"
         network:
           - "unrestricted.network"
-          - "ingress.network:ip={{ address }}"
-          - "mosquitto.network"
+          - "cluster-ingress.network:ip={{ address }}"
+          - "cluster-mosquitto.network"
         env:
           TZ: "{{ cluster_timezone }}"
         quadlet_options:

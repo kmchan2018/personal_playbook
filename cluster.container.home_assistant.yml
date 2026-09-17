@@ -93,7 +93,7 @@
 
     - name: "Setup Home Assistant Service: Create Network Quadlet"
       containers.podman.podman_network:
-        name: "home-assistant"
+        name: "cluster-home-assistant"
         state: "quadlet"
         driver: "macvlan"
         ipam_driver: "host-local"
@@ -106,7 +106,7 @@
 
     - name: "Setup Home Assistant Service: Create Container Quadlet"
       containers.podman.podman_container:
-        name: "home-assistant"
+        name: "cluster-home-assistant"
         state: "quadlet"
         image: "{{ cluster_container_home_assistant_image_name }}:{{ cluster_container_home_assistant_image_tag }}"
         memory: "{{ 2 * 2**30 }}"
@@ -115,9 +115,9 @@
           - "/srv/cluster/home_assistant:/config:rw,nodev,nosuid,z"
         network:
           - "unrestricted.network"
-          - "ingress.network:ip={{ address }}"
-          - "mosquitto.network"
-          - "home-assistant.network:ip={{ networks.home.devices.home_assistant }},interface_name=intranet"
+          - "cluster-ingress.network:ip={{ address }}"
+          - "cluster-mosquitto.network"
+          - "cluster-home-assistant.network:ip={{ networks.home.devices.home_assistant }},interface_name=intranet"
         env:
           TZ: "{{ cluster_timezone }}"
         quadlet_options:

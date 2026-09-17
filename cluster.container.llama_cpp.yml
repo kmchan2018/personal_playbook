@@ -81,7 +81,7 @@
 
     - name: "Setup Llama.cpp Service: Create Container Quadlet"
       containers.podman.podman_container:
-        name: "llama-cpp"
+        name: "cluster-llama-cpp"
         state: "quadlet"
         image: "{{ cluster_container_llama_cpp_image_name }}:{{ cluster_container_llama_cpp_image_tag }}"
         command: [ "--sleep-idle-seconds", "300" ]
@@ -96,8 +96,8 @@
           - "/srv/cluster/llama_cpp/models:/models:rw,z"
         network:
           - "unrestricted.network"
-          - "ingress.network:ip={{ address }}"
-          - "llama-cpp.network:ip={{ cluster_container_addresses.llama_cpp }}"
+          - "cluster-ingress.network:ip={{ address }}"
+          - "cluster-llama-cpp.network:ip={{ cluster_container_addresses.llama_cpp }}"
         env:
           HOME: "/"
           TZ: "{{ cluster_timezone }}"
@@ -149,7 +149,7 @@
 
     - name: "Setup Llama.cpp Service: Install Unload Timer"
       ansible.builtin.copy:
-        dest: "/etc/systemd/system/llama-cpp-unload.timer"
+        dest: "/etc/systemd/system/cluster-llama-cpp-unload.timer"
         owner: "root"
         group: "root"
         mode: "0644"
@@ -162,19 +162,19 @@
 
     - name: "Setup Llama.cpp Service: Install Unload Service"
       ansible.builtin.copy:
-        dest: "/etc/systemd/system/llama-cpp-unload.service"
+        dest: "/etc/systemd/system/cluster-llama-cpp-unload.service"
         owner: "root"
         group: "root"
         mode: "0644"
         content: |-
           [Service]
           Type=oneshot
-          ExecCondition=podman container inspect -f '{{ "{{" }}.Name{{ "}}" }}' llama-cpp
+          ExecCondition=podman container inspect -f '{{ "{{" }}.Name{{ "}}" }}' cluster-llama-cpp
           ExecStart=/bin/bash /etc/cluster/llama_cpp/scripts/unload
 
     - name: "Setup Llama.cpp Service: Enable Unload Timer"
       ansible.builtin.systemd_service:
-        name: "llama-cpp-unload.timer"
+        name: "cluster-llama-cpp-unload.timer"
         enabled: true
         daemon-reload: true
 
