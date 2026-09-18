@@ -197,6 +197,7 @@
         quadlet_options:
           - |-
             [Service]
+            ExecReload=podman kill --signal SIGHUP cluster-postgresql
             Restart=always
             RestartSec=5
             RestartSteps=10
