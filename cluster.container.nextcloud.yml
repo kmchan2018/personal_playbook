@@ -350,9 +350,10 @@
         name: "nextcloud"
         state: "present"
         password: "{{ cluster_container_nextcloud_database_password }}"
-        login_host: "localhost"
+        login_host: "{{ cluster_container_addresses.postgresql }}"
         login_port: 5432
         login_user: "postgres"
+        login_password: "{{ cluster_admin_password }}"
       tags: [ "postgresql" ]
 
     - name: "Setup Nextcloud Service: Create PostgreSQL Database"
@@ -360,9 +361,10 @@
         name: "nextcloud"
         state: "present"
         owner: "nextcloud"
-        login_host: "localhost"
+        login_host: "{{ cluster_container_addresses.postgresql }}"
         login_port: 5432
         login_user: "postgres"
+        login_password: "{{ cluster_admin_password }}"
       tags: [ "postgresql" ]
 
     - name: "Setup Nextcloud Service: Install HAProxy Configuration File"

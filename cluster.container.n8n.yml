@@ -329,9 +329,10 @@
         name: "n8n"
         state: "present"
         password: "{{ cluster_container_n8n_database_password }}"
-        login_host: "localhost"
+        login_host: "{{ cluster_container_addresses.postgresql }}"
         login_port: 5432
         login_user: "postgres"
+        login_password: "{{ cluster_admin_password }}"
       tags: [ "postgresql" ]
 
     - name: "Setup n8n Service: Create PostgreSQL Database"
@@ -339,9 +340,10 @@
         name: "n8n"
         state: "present"
         owner: "n8n"
-        login_host: "localhost"
+        login_host: "{{ cluster_container_addresses.postgresql }}"
         login_port: 5432
         login_user: "postgres"
+        login_password: "{{ cluster_admin_password }}"
       tags: [ "postgresql" ]
 
     - name: "Setup n8n Service: Install HAProxy Configuration File"
