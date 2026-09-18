@@ -112,6 +112,14 @@
           cluster_container_postgresql_status.stat.gr_name != 'postgres'
         ))
 
+    - name: "Setup PostgreSQL Service: Create Configuration Directory"
+      ansible.builtin.file:
+        dest: "/etc/cluster/postgresql"
+        state: "directory"
+        owner: "postgres"
+        group: "postgres"
+        mode: "0755"
+
     - name: "Setup PostgreSQL Service: Create Data Directory"
       ansible.builtin.file:
         dest: "/srv/cluster/postgresql/{{ cluster_container_postgresql_image_tag }}"
@@ -119,6 +127,62 @@
         owner: "postgres"
         group: "postgres"
         mode: "0700"
+
+    - name: "Setup PostgreSQL Service: Extract Data from Root Certificate"
+      community.crypto.x509_certificate_info:
+        content: "{{ cluster_certificate_root_crt }}"
+      register: "cluster_postgresql_certificate"
+
+    - name: "Setup PostgreSQL Service: Export Root Certificate"
+      ansible.builtin.copy:
+        dest: "/etc/cluster/postgresql/root.crt"
+        owner: "postgres"
+        group: "postgres"
+        mode: "0644"
+        content: "{{ cluster_certificate_root_crt }}"
+
+    - name: "Setup PostgreSQL Service: Generate Server Key"
+      community.crypto.openssl_privatekey:
+        path: "/etc/cluster/postgresql/server.key"
+        state: "present"
+        owner: "postgres"
+        group: "postgres"
+        mode: "0600"
+        type: "ECC"
+        curve: "secp521r1"
+
+    - name: "Setup HAProxy Service: Generate Server Certificate Request"
+      community.crypto.openssl_csr:
+        path: "/etc/cluster/postgresql/server.csr"
+        state: "present"
+        owner: "postgres"
+        group: "postgres"
+        mode: "0644"
+        privatekey_path: "/etc/cluster/postgresql/server.key"
+        C: "{{ cluster_postgresql_certificate.subject.countryName | default(omit) }}"
+        ST: "{{ cluster_postgresql_certificate.subject.stateOrProvinceName | default(omit) }}"
+        O: "{{ cluster_postgresql_certificate.subject.organizationName | default(omit) }}"
+        OU: "{{ cluster_postgresql_certificate.subject.organizationalUnitName | default(omit) }}"
+        CN: "PostgreSQL Server"
+        basic_constraints_critical: true
+        basic_constraints: [ 'CA:FALSE' ]
+        key_usage_critical: true
+        key_usage: [ "digitalSignature" ]
+        extended_key_usage_critical: true
+        extended_key_usage: [ "serverAuth" ]
+
+    - name: "Setup PostgreSQL Service: Generate Server Certificate"
+      community.crypto.x509_certificate:
+        path: "/etc/cluster/postgresql/server.crt"
+        state: "present"
+        owner: "postgres"
+        group: "postgres"
+        mode: "0644"
+        csr_path: "/etc/cluster/postgresql/server.csr"
+        provider: "ownca"
+        ownca_content: "{{ cluster_certificate_root_crt }}"
+        ownca_privatekey_content: "{{ cluster_certificate_root_key }}"
+        ownca_not_after: "+3650d"
 
     - name: "Setup PostgreSQL Service: Create Root Password File"
       ansible.builtin.copy:
@@ -174,6 +238,7 @@
         timezone: "{{ cluster_timezone }}"
         capabilities: [ "CAP_NET_BIND_SERVICE" ]
         volumes:
+          - "/etc/cluster/postgresql:/etc/postgresql:ro,nodev,noexec,nosuid,z"
           - "/srv/cluster/postgresql/{{ cluster_container_postgresql_image_tag }}:/var/lib/postgresql/data:rw,nodev,noexec,nosuid,z"
         secrets:
           - "postgresql-admin-password,type=mount"
@@ -193,6 +258,9 @@
             -c timezone={{ cluster_timezone }}
             -c log_destination=stderr
             -c log_timezone={{ cluster_timezone }}
+            -c ssl=on
+            -c ssl_cert_file=/etc/postgresql/server.crt
+            -c ssl_key_file=/etc/postgresql/server.key
             {% for name, value in (cluster_container_postgresql_options | default({})).items() %} -c {{ name }}={{ value }}{% endfor %}
         quadlet_options:
           - |-
@@ -208,5 +276,16 @@
       vars:
         subnet: "{{ networks.ingress.subnets[cluster_container_postgresql_address_subnet] }}"
         address: "{{ subnet | ansible.utils.ipmath(cluster_container_postgresql_address_offset) }}"
+
+    - name: "Setup PostgreSQL Service: Update Authentication Configuration"
+      ansible.builtin.blockinfile:
+        dest: "/srv/cluster/postgresql/{{ cluster_container_postgresql_image_tag }}/pg_hba.conf"
+        state: "present"
+        insertbefore: "^host all all all scram-sha-256$"
+        content: |
+          host all all {{ networks.postgresql.network }} scram-sha-256
+          hostssl all all all scram-sha-256
+          host all all all reject
+      tags: [ "postgresql" ]
 
 
