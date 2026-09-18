@@ -244,6 +244,7 @@
           - "postgresql-admin-password,type=mount"
         network:
           - "public-server.network"
+          - "cluster-glauth.network"
           - "cluster-ingress.network:ip={{ address }}"
           - "cluster-postgresql.network:ip={{ cluster_container_addresses.postgresql }}"
         ports:
@@ -283,9 +284,42 @@
         state: "present"
         insertbefore: "^host all all all scram-sha-256$"
         content: |
+          host all +ldap {{ networks.postgresql.network }} ldap ldapserver=glauth.dns.podman ldapprefix="cn=" ldapsuffix=",ou=user,dc=kmchan,dc=internal"
+          hostssl all +ldap all ldap ldapserver=glauth.dns.podman ldapprefix="cn=" ldapsuffix=",ou=user,dc=kmchan,dc=internal"
           host all all {{ networks.postgresql.network }} scram-sha-256
           hostssl all all all scram-sha-256
           host all all all reject
+      tags: [ "postgresql" ]
+
+    - name: "Setup PostgreSQL Service: Create LDAP Group"
+      community.postgresql.postgresql_user:
+        name: "ldap"
+        role_attr_flags: "NOLOGIN"
+        login_host: "{{ cluster_container_addresses.postgresql }}"
+        login_port: 5432
+        login_user: "postgres"
+        login_password: "{{ cluster_admin_password }}"
+      tags: [ "postgresql" ]
+
+    - name: "Setup PostgreSQL Service: Create LDAP Users"
+      community.postgresql.postgresql_user:
+        name: "{{ item }}"
+        role_attr_flags: "CREATEDB"
+        login_host: "{{ cluster_container_addresses.postgresql }}"
+        login_port: 5432
+        login_user: "postgres"
+        login_password: "{{ cluster_admin_password }}"
+      loop: "{{ cluster_users | map(attribute='name') | list }}"
+      tags: [ "postgresql" ]
+
+    - name: "Setup PostgreSQL Service: Add LDAP Users to LDAP Group"
+      community.postgresql.postgresql_membership:
+        users: "{{ cluster_users | map(attribute='name') | list }}"
+        groups: [ "ldap" ]
+        login_host: "{{ cluster_container_addresses.postgresql }}"
+        login_port: 5432
+        login_user: "postgres"
+        login_password: "{{ cluster_admin_password }}"
       tags: [ "postgresql" ]
 
 
