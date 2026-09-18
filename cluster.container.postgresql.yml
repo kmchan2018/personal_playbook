@@ -248,7 +248,7 @@
           - "cluster-ingress.network:ip={{ address }}"
           - "cluster-postgresql.network:ip={{ cluster_container_addresses.postgresql }}"
         ports:
-          - "127.0.0.1:5432:5432"
+          - "5432:5432"
         env:
           TZ: "{{ cluster_timezone }}"
           PGDATA: "/var/lib/postgresql/data"
