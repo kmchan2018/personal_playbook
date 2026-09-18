@@ -346,6 +346,32 @@
         login_password: "{{ cluster_admin_password }}"
       tags: [ "postgresql" ]
 
+    - name: "Setup n8n Service: Grant PostgreSQL Database Access Privilege to Owner"
+      community.postgresql.postgresql_privs:
+        type: "database"
+        database: "n8n"
+        role: "n8n"
+        privs: "ALL"
+        state: "present"
+        login_host: "{{ cluster_container_addresses.postgresql }}"
+        login_port: 5432
+        login_user: "postgres"
+        login_password: "{{ cluster_admin_password }}"
+      tags: [ "postgresql" ]
+
+    - name: "Setup n8n Service: Revoke PostgreSQL Database Access Privilege from Public"
+      community.postgresql.postgresql_privs:
+        type: "database"
+        database: "n8n"
+        role: "PUBLIC"
+        privs: "ALL"
+        state: "absent"
+        login_host: "{{ cluster_container_addresses.postgresql }}"
+        login_port: 5432
+        login_user: "postgres"
+        login_password: "{{ cluster_admin_password }}"
+      tags: [ "postgresql" ]
+
     - name: "Setup n8n Service: Install HAProxy Configuration File"
       ansible.builtin.copy:
         dest: "/etc/cluster/haproxy/includes/n8n.cfg"

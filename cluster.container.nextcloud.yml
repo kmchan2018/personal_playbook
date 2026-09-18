@@ -367,6 +367,32 @@
         login_password: "{{ cluster_admin_password }}"
       tags: [ "postgresql" ]
 
+    - name: "Setup Nextcloud Service: Grant PostgreSQL Database Access Privilege to Owner"
+      community.postgresql.postgresql_privs:
+        type: "database"
+        database: "nextcloud"
+        role: "nextcloud"
+        privs: "ALL"
+        state: "present"
+        login_host: "{{ cluster_container_addresses.postgresql }}"
+        login_port: 5432
+        login_user: "postgres"
+        login_password: "{{ cluster_admin_password }}"
+      tags: [ "postgresql" ]
+
+    - name: "Setup Nextcloud Service: Revoke PostgreSQL Database Access Privilege from Public"
+      community.postgresql.postgresql_privs:
+        type: "database"
+        database: "nextcloud"
+        role: "PUBLIC"
+        privs: "ALL"
+        state: "absent"
+        login_host: "{{ cluster_container_addresses.postgresql }}"
+        login_port: 5432
+        login_user: "postgres"
+        login_password: "{{ cluster_admin_password }}"
+      tags: [ "postgresql" ]
+
     - name: "Setup Nextcloud Service: Install HAProxy Configuration File"
       ansible.builtin.copy:
         dest: "/etc/cluster/haproxy/includes/nextcloud.cfg"
