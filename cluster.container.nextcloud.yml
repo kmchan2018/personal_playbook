@@ -353,6 +353,7 @@
         login_host: "localhost"
         login_port: 5432
         login_user: "postgres"
+      tags: [ "postgresql" ]
 
     - name: "Setup Nextcloud Service: Create PostgreSQL Database"
       community.postgresql.postgresql_db:
@@ -362,6 +363,7 @@
         login_host: "localhost"
         login_port: 5432
         login_user: "postgres"
+      tags: [ "postgresql" ]
 
     - name: "Setup Nextcloud Service: Install HAProxy Configuration File"
       ansible.builtin.copy:
