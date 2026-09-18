@@ -170,7 +170,7 @@
         volumes:
           - "/etc/cluster/glauth:/app/config:ro,nodev,noexec,nosuid,z"
         network:
-          - "cluster-glauth.network:alias=ldapserver"
+          - "cluster-glauth.network:alias=glauth"
         env:
           TZ: "{{ cluster_timezone }}"
         quadlet_options:

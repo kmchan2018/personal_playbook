@@ -147,6 +147,8 @@
           - "unrestricted.network"
           - "cluster-ingress.network:ip={{ address }}"
           - "cluster-mosquitto.network"
+        etc_hosts:
+          "mosquitto.dns.podman": "{{ cluster_container_addresses.mosquitto }}"
         env:
           TZ: "{{ cluster_timezone }}"
         quadlet_options:

@@ -90,11 +90,13 @@
           - "cluster-ingress.network:ip={{ address }}"
           - "cluster-glauth.network"
           - "cluster-llama-cpp.network"
+        etc_hosts:
+          "llama-cpp.dns.podnman": "{{ cluster_container_addresses.llama_cpp }}"
         env:
           TZ: "{{ cluster_timezone }}"
           PORT: "80"
           ENABLE_OPENAI_API: true
-          OPENAI_API_BASE_URL: "http://{{ cluster_container_addresses.llama_cpp }}/v1"
+          OPENAI_API_BASE_URL: "http://llama-cpp.dns.podman/v1"
           OPENAI_API_KEY: ""
           ENABLE_VERSION_UPDATE_CHECK: "False"
         quadlet_options:

@@ -118,6 +118,8 @@
           - "cluster-ingress.network:ip={{ address }}"
           - "cluster-mosquitto.network"
           - "cluster-home-assistant.network:ip={{ networks.home.devices.home_assistant }},interface_name=intranet"
+        etc_hosts:
+          "mosquitto.dns.podman": "{{ cluster_container_addresses.mosquitto }}"
         env:
           TZ: "{{ cluster_timezone }}"
         quadlet_options:

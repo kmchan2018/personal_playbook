@@ -196,7 +196,7 @@
         memory: "{{ 1 * 2**30 }}"
         timezone: "{{ cluster_timezone }}"
         volumes: [ "/var/lib/cluster/n8n/redis:/data:rw,nodev,noexec,nosuid,z" ]
-        network: [ "cluster-n8n.network" ]
+        network: [ "cluster-n8n.network:alias=redis" ]
         env:
           TZ: "{{ cluster_timezone }}"
         quadlet_options:
@@ -225,6 +225,10 @@
         network:
           - "unrestricted.network"
           - "cluster-n8n.network"
+        etc_hosts:
+          "llama-cpp.dns.podman": "{{ cluster_container_addresses.llama_cpp }}"
+          "mosquitto.dns.podman": "{{ cluster_container_addresses.mosquitto }}"
+          "postgresql.dns.podman": "{{ cluster_container_addresses.postgresql }}"
         env:
           TZ: "{{ cluster_timezone }}"
           GENERIC_TIMEZONE: "{{ cluster_timezone }}"
@@ -269,15 +273,15 @@
           - "cluster-llama-cpp.network"
           - "cluster-postgresql.network"
         etc_hosts:
-          "mosquitto.cluster.internal": "{{ cluster_container_addresses.mosquitto }}"
-          "llama-cpp.cluster.internal": "{{ cluster_container_addresses.llama_cpp }}"
-          "postgresql.cluster.internal": "{{ cluster_container_addresses.postgresql }}"
+          "llama-cpp.dns.podman": "{{ cluster_container_addresses.llama_cpp }}"
+          "mosquitto.dns.podman": "{{ cluster_container_addresses.mosquitto }}"
+          "postgresql.dns.podman": "{{ cluster_container_addresses.postgresql }}"
         env:
           TZ: "{{ cluster_timezone }}"
           GENERIC_TIMEZONE: "{{ cluster_timezone }}"
           DB_TYPE: "postgresdb"
           DB_POSTGRESDB_DATABASE: "n8n"
-          DB_POSTGRESDB_HOST: "{{ cluster_container_addresses.postgresql }}"
+          DB_POSTGRESDB_HOST: "postgresql.dns.podman"
           DB_POSTGRESDB_PORT: 5432
           DB_POSTGRESDB_USER: "n8n"
           DB_POSTGRESDB_SCHEMA: "public"
