@@ -37,7 +37,7 @@
     cluster_container_nextcloud_address_offset: &offset 20
 
     cluster_container_nextcloud_image_name: "docker.io/library/nextcloud"
-    cluster_container_nextcloud_image_tag: "32"
+    cluster_container_nextcloud_image_tag: "35"
 
     cluster_container_nextcloud_redis_image_name: "docker.io/library/redis"
     cluster_container_nextcloud_redis_image_tag: "latest"
