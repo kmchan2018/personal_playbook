@@ -37,10 +37,16 @@
     cluster_container_nextcloud_address_offset: &offset 20
 
     cluster_container_nextcloud_image_name: "docker.io/library/nextcloud"
-    cluster_container_nextcloud_image_tag: "35"
+    cluster_container_nextcloud_image_tag: "35-fpm-alpine"
+
+    cluster_container_nextcloud_httpd_image_name: "docker.io/library/httpd"
+    cluster_container_nextcloud_httpd_image_tag: "2.4-alpine"
 
     cluster_container_nextcloud_redis_image_name: "docker.io/library/redis"
     cluster_container_nextcloud_redis_image_tag: "latest"
+
+    cluster_container_nextcloud_max_size: "768M"
+    cluster_container_nextcloud_max_time: 3600
 
     cluster_container_nextcloud_config:
       system:
@@ -55,6 +61,8 @@
           port: 6379
         trusted_proxies:
           - "{{ networks.ingress.devices[inventory_hostname] }}"
+        forwarded_for_headers:
+          - "HTTP_X_FORWARDED_FOR"
         trusted_domains: >-
           {{ ([
             "localhost",
@@ -184,7 +192,124 @@
         - "/srv/cluster/nextcloud/data"
         - "/var/lib/cluster/nextcloud/redis"
 
-    - name: "Setup Nextcloud Service: Create Configuration File"
+    - name: "Setup Nextcloud Service: Create Httpd Configuration File"
+      ansible.builtin.copy:
+        dest: "/etc/cluster/nextcloud/httpd.conf"
+        owner: "nextcloud"
+        group: "nextcloud"
+        mode: "0644"
+        content: |
+          {%- set max_size =  cluster_container_nextcloud_max_size | mandatory | ansible.builtin.human_to_bytes -%}
+          {%- set max_time =  cluster_container_nextcloud_max_time | mandatory -%}
+          LoadModule "access_compat_module" "modules/mod_access_compat.so"
+          LoadModule "alias_module" "modules/mod_alias.so"
+          LoadModule "auth_basic_module" "modules/mod_auth_basic.so"
+          LoadModule "authn_core_module" "modules/mod_authn_core.so"
+          LoadModule "authn_file_module" "modules/mod_authn_file.so"
+          LoadModule "authz_core_module" "modules/mod_authz_core.so"
+          LoadModule "authz_host_module" "modules/mod_authz_host.so"
+          LoadModule "authz_user_module" "modules/mod_authz_user.so"
+          LoadModule "deflate_module" "modules/mod_deflate.so"
+          LoadModule "dir_module" "modules/mod_dir.so"
+          LoadModule "env_module" "modules/mod_env.so"
+          LoadModule "filter_module" "modules/mod_filter.so"
+          LoadModule "headers_module" "modules/mod_headers.so"
+          LoadModule "http2_module" "modules/mod_http2.so"
+          LoadModule "mime_module" "modules/mod_mime.so"
+          LoadModule "mime_magic_module" "modules/mod_mime_magic.so"
+          LoadModule "mpm_event_module" "modules/mod_mpm_event.so"
+          LoadModule "proxy_module" "modules/mod_proxy.so"
+          LoadModule "proxy_fcgi_module" "modules/mod_proxy_fcgi.so"
+          LoadModule "reqtimeout_module" "modules/mod_reqtimeout.so"
+          LoadModule "request_module" "modules/mod_request.so"
+          LoadModule "rewrite_module" "modules/mod_rewrite.so"
+          LoadModule "setenvif_module" "modules/mod_setenvif.so"
+          LoadModule "unixd_module" "modules/mod_unixd.so"
+
+          AccessFileName .htaccess
+          AddDefaultCharset Off
+          DirectoryIndex index.php index.html index.htm
+          DirectorySlash On
+          DocumentRoot /var/www/html
+          ErrorLog /proc/self/fd/2
+          HostnameLookups Off
+          KeepAlive On
+          KeepAliveTimeout 5
+          LimitRequestBody {{ max_size }}
+          Listen 80
+          LogLevel warn
+          MimeMagicFile /usr/local/apache2/conf/magic
+          MinSpareThreads 25
+          MaxRequestWorkers 5000
+          MaxSpareThreads 50
+          PidFile /tmp/apache2.pid
+          Protocols h2c http/1.1
+          ProxyTimeout {{ max_time }}
+          RequestReadTimeout header=20-40,MinRate=500 body=0
+          RewriteEngine On
+          ServerName localhost
+          ServerSignature Off
+          ServerTokens ProductOnly
+          StartServers 2
+          ThreadsPerChild 25
+          Timeout {{ max_time }}
+          TraceEnable Off
+          TypesConfig /usr/local/apache2/conf/mime.types
+
+          RedirectMatch 404 /\.git
+          RedirectMatch 404 /\.svn
+
+          <Directory />
+            Options FollowSymLinks
+            AllowOverride None
+            Require all denied
+          </Directory>
+
+          <Directory /var/www/html>
+            AllowOverride All
+            Options FollowSymLinks MultiViews
+            Require all granted
+            <FilesMatch "^\.ht">
+              Require all denied
+            </FilesMatch>
+            <FilesMatch "\.php$">
+              SetHandler "proxy:fcgi://fpm.dns.podman:9000"
+            </FilesMatch>
+          </Directory>
+
+          <Proxy "fcgi://fpm.dns.podman:9000">
+            ProxySet enablereuse=on
+            ProxySet flushpackets=on
+          </Proxy>
+
+    - name: "Setup Nextcloud Service: Create PHP FPM Configuration File"
+      ansible.builtin.copy:
+        dest: "/etc/cluster/nextcloud/php-fpm.conf"
+        owner: "nextcloud"
+        group: "nextcloud"
+        mode: "0644"
+        content: |
+          {%- set max_size =  cluster_container_nextcloud_max_size | mandatory | ansible.builtin.human_to_bytes -%}
+          {%- set max_time =  cluster_container_nextcloud_max_time | mandatory -%}
+          [www]
+          pm.max_children = 8
+          pm.start_servers = 2
+          pm.min_spare_servers = 2
+          pm.max_spare_servers = 4
+          access.log = /dev/null
+          php_admin_value[max_execution_time] = 30
+          php_admin_value[max_input_time] = {{ max_time }}
+          php_admin_value[memory_limit] = {{ 268435456 + max_size }}
+          php_admin_value[post_max_size] = {{ max_size }}
+          php_admin_value[upload_max_filesize] = {{ max_size }}
+          php_admin_value[opcache.revalidate_freq] = 600
+          php_admin_value[session.save_handler] = redis
+          php_admin_value[session.save_path] = tcp://redis.dns.podman:6379
+          php_admin_value[redis.session.locking_enabled] = 1
+          php_admin_value[redis.session.lock_retries] = -1
+          php_admin_value[redis.session.lock_wait_time] = 10000
+
+    - name: "Setup Nextcloud Service: Create Nextcloud Configuration File"
       ansible.builtin.copy:
         dest: "/etc/cluster/nextcloud/config.json"
         owner: "nextcloud"
@@ -192,14 +317,14 @@
         mode: "0600"
         content: "{{ cluster_container_nextcloud_config | ansible.builtin.to_json }}"
 
-    - name: "Setup Nextcloud Service: Create Hook Script"
+    - name: "Setup Nextcloud Service: Create Nextcloud Hook Script"
       ansible.builtin.copy:
         dest: "/etc/cluster/nextcloud/hook"
         owner: "nextcloud"
         group: "nextcloud"
         mode: "0755"
         content: |-
-          #!/bin/bash
+          #!/bin/sh
 
           cd "/var/www/html"
 
@@ -207,6 +332,7 @@
           ./occ config:import /etc/nextcloud/config.json
 
           echo "Fixing database problems..."
+          ./occ maintenance:repair --include-expensive
           ./occ db:add-missing-primary-keys
           ./occ db:add-missing-columns
           ./occ db:add-missing-indices
@@ -253,53 +379,36 @@
           TZ: "{{ cluster_timezone }}"
         quadlet_options:
           - |-
+            [Service]
+            Restart=always
+            RestartSec=5
+            RestartSteps=10
+            RestartMaxDelaySec=305
+          - |-
             [Install]
             WantedBy=multi-user.target
 
-    - name: "Setup Nextcloud Service: Create Container Quadlet"
+    - name: "Setup Nextcloud Service: Create Httpd Container Quadlet"
       containers.podman.podman_container:
-        name: "cluster-nextcloud"
+        name: "cluster-nextcloud-httpd"
         state: "quadlet"
-        image: "{{ cluster_container_nextcloud_image_name }}:{{ cluster_container_nextcloud_image_tag }}"
-        uidmap: [ "0:0:1", "33:{{ cluster_container_nextcloud_user.uid }}:1" ]
-        gidmap: [ "0:0:1", "33:{{ cluster_container_nextcloud_group.gid }}:1" ]
-        memory: "{{ 2 * 2**30 }}"
+        image: "{{ cluster_container_nextcloud_httpd_image_name }}:{{ cluster_container_nextcloud_httpd_image_tag }}"
+        user: "33:33"
+        uidmap: [ "0:65534:1", "33:{{ cluster_container_nextcloud_user.uid }}:1" ]
+        gidmap: [ "0:65534:1", "33:{{ cluster_container_nextcloud_group.gid }}:1" ]
+        memory: "{{ 256 * 2**20 }}"
         timezone: "{{ cluster_timezone }}"
         capabilities: [ "CAP_NET_BIND_SERVICE" ]
         volumes:
-          - "/etc/cluster/nextcloud:/etc/nextcloud:ro,nodev,noexec,nosuid,z"
-          - "/etc/cluster/nextcloud/hook:/docker-entrypoint-hooks.d/before-starting/01-hook.sh:ro,nodev,nosuid,z"
-          - "/srv/cluster/nextcloud/html:/var/www/html:rw,nodev,nosuid,z"
-          - "/srv/cluster/nextcloud/data:/var/www/data:rw,nodev,noexec,nosuid,z"
-        secrets:
-          - "nextcloud-database-password,type=mount"
-          - "nextcloud-admin-password,type=mount"
+          - "/etc/cluster/nextcloud/httpd.conf:/usr/local/apache2/conf/httpd.conf:ro,nodev,noexec,nosuid,z"
+          - "/srv/cluster/nextcloud/html:/var/www/html:ro,nodev,noexec,nosuid,z"
         network:
           - "unrestricted.network"
           - "cluster-ingress.network:ip={{ address }}"
-          - "cluster-postgresql.network"
-          - "cluster-nextcloud.network"
-          - "cluster-glauth.network"
-        etc_hosts:
-          "postgresql.dns.podman": "{{ cluster_container_addresses.postgresql }}"
+          - "cluster-nextcloud.network:alias=httpd"
         env:
           TZ: "{{ cluster_timezone }}"
-          NEXTCLOUD_DATA_DIR: "/var/www/data"
-          TRUSTED_PROXIES: "{{ networks.ingress.devices[inventory_hostname] }}"
-          POSTGRES_HOST: "postgresql.dns.podman"
-          POSTGRES_DB: "nextcloud"
-          POSTGRES_USER: "nextcloud"
-          POSTGRES_PASSWORD_FILE: "/run/secrets/nextcloud-database-password"
-          REDIS_HOST: "redis.dns.podman"
-          NEXTCLOUD_ADMIN_USER: "{{ cluster_admin_username }}"
-          NEXTCLOUD_ADMIN_PASSWORD_FILE: "/run/secrets/nextcloud-admin-password"
-          NEXTCLOUD_INIT_HTACCESS: "1"
-          NEXTCLOUD_TRUSTED_DOMAINS: "{{ cluster_container_nextcloud_hostname }}.{{ cluster_domain }}"
         quadlet_options:
-          - |-
-            [Unit]
-            Requires=cluster-nextcloud-redis.service
-            After=cluster-nextcloud-redis.service
           - |-
             [Service]
             Restart=always
@@ -312,6 +421,70 @@
       vars:
         subnet: "{{ networks.ingress.subnets[cluster_container_nextcloud_address_subnet] }}"
         address: "{{ subnet | ansible.utils.ipmath(cluster_container_nextcloud_address_offset) }}"
+
+    - name: "Setup Nextcloud Service: Create FPM Container Quadlet"
+      containers.podman.podman_container:
+        name: "cluster-nextcloud-fpm"
+        state: "quadlet"
+        image: "{{ cluster_container_nextcloud_image_name }}:{{ cluster_container_nextcloud_image_tag }}"
+        user: "82:82"
+        uidmap: [ "0:65534:1", "82:{{ cluster_container_nextcloud_user.uid }}:1" ]
+        gidmap: [ "0:65534:1", "82:{{ cluster_container_nextcloud_group.gid }}:1" ]
+        memory: "{{ 4 * 2**30 }}"
+        timezone: "{{ cluster_timezone }}"
+        volumes:
+          - "/etc/cluster/nextcloud/config.json:/etc/nextcloud/config.json:ro,nodev,noexec,nosuid,z"
+          - "/etc/cluster/nextcloud/php-fpm.conf:/usr/local/etc/php-fpm.d/zz-local.conf:ro,nodev,noexec,nosuid,z"
+          - "/etc/cluster/nextcloud/hook:/docker-entrypoint-hooks.d/before-starting/01-hook.sh:ro,nodev,nosuid,z"
+          - "/srv/cluster/nextcloud/html:/var/www/html:rw,nodev,nosuid,z"
+          - "/srv/cluster/nextcloud/data:/var/www/data:rw,nodev,noexec,nosuid,z"
+          - "/run/cluster/nextcloud/temp:/usr/local/etc/php/conf.d/redis-session.ini:rw,z"
+        secrets:
+          - "nextcloud-database-password,type=mount"
+          - "nextcloud-admin-password,type=mount"
+        network:
+          - "unrestricted.network"
+          - "cluster-ingress.network:ip={{ address }}"
+          - "cluster-postgresql.network"
+          - "cluster-nextcloud.network:alias=fpm"
+          - "cluster-glauth.network"
+        etc_hosts:
+          "postgresql.dns.podman": "{{ cluster_container_addresses.postgresql }}"
+        env:
+          TZ: "{{ cluster_timezone }}"
+          NEXTCLOUD_DATA_DIR: "/var/www/data"
+          TRUSTED_PROXIES: "{{ networks.ingress.devices[inventory_hostname] }}"
+          POSTGRES_HOST: "postgresql.dns.podman"
+          POSTGRES_DB: "nextcloud"
+          POSTGRES_USER: "nextcloud"
+          POSTGRES_PASSWORD_FILE: "/run/secrets/nextcloud-database-password"
+          REDIS_HOST: "redis.dns.podman"
+          REDIS_HOST_PORT: "6379"
+          NEXTCLOUD_ADMIN_USER: "{{ cluster_admin_username }}"
+          NEXTCLOUD_ADMIN_PASSWORD_FILE: "/run/secrets/nextcloud-admin-password"
+          NEXTCLOUD_INIT_HTACCESS: "1"
+          NEXTCLOUD_TRUSTED_DOMAINS: "{{ cluster_container_nextcloud_hostname }}.{{ cluster_domain }}"
+        quadlet_options:
+          - |-
+            [Unit]
+            Requires=cluster-nextcloud-httpd.service
+            Requires=cluster-nextcloud-redis.service
+            After=cluster-nextcloud-httpd.service
+            After=cluster-nextcloud-redis.service
+          - |-
+            [Service]
+            ExecStartPre=mkdir -p /run/cluster/nextcloud
+            ExecStartPre=install -o nextcloud -g nextcloud -m 0644 /dev/null /run/cluster/nextcloud/temp
+            Restart=always
+            RestartSec=5
+            RestartSteps=10
+            RestartMaxDelaySec=305
+          - |-
+            [Install]
+            WantedBy=multi-user.target
+      vars:
+        subnet: "{{ networks.ingress.subnets[cluster_container_nextcloud_address_subnet] }}"
+        address: "{{ subnet | ansible.utils.ipmath(cluster_container_nextcloud_address_offset+1) }}"
 
     - name: "Setup Nextcloud Service: Install Cron Timer Files"
       ansible.builtin.copy:
@@ -335,8 +508,8 @@
         content: |-
           [Service]
           Type=oneshot
-          ExecCondition=podman container inspect -f '{{ "{{" }}.Name{{ "}}" }}' cluster-nextcloud
-          ExecStart=podman exec --user 33:33 --workdir /var/www/html cluster-nextcloud {{ ''
+          ExecCondition=podman container inspect -f '{{ "{{" }}.Name{{ "}}" }}' cluster-nextcloud-fpm
+          ExecStart=podman exec --user 82:82 --workdir /var/www/html cluster-nextcloud-fpm {{ ''
             }} php --define apc.enable_cli=1 -f /var/www/html/cron.php
 
     - name: "Setup Nextcloud Service: Enable Cron Timer"
@@ -401,7 +574,7 @@
         mode: "0644"
         content: |
           backend nextcloud_backend
-            server s1 {{ address }}:80
+            server s1 {{ address }}:80 proto h2
       vars:
         subnet: "{{ networks.ingress.subnets[cluster_container_nextcloud_address_subnet] }}"
         address: "{{ subnet | ansible.utils.ipmath(cluster_container_nextcloud_address_offset) }}"
